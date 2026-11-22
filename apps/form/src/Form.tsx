@@ -19,7 +19,7 @@ import UebungForm from './views/UebungForm'
 import Vorlagen from './views/Vorlagen'
 import VorlageForm from './views/VorlageForm'
 import { LaufLeiste, usePausenTon } from './views/Pause'
-import { useWach } from './geraet'
+import { useWach } from '@lib/useWach'
 import { IconHantel, IconKalender, IconListe, IconStatistik, IconWerte } from './icons'
 import { getLog, getWerte } from './store'
 import {

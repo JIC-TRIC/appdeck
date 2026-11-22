@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { IonReorder, IonReorderGroup, useIonAlert } from '@ionic/react'
 import { IconCheck, IconGriff, IconMehr, IconPlus, IconRight, IconX } from '../icons'
-import { kannWach, tick, tonBereit } from '../geraet'
+import { kannWach } from '@lib/useWach'
+import { tick, tonBereit } from '../geraet'
 import {
   FELDER,
   abschliessen,

@@ -13,6 +13,9 @@ export const DEFAULT_SETTINGS: Settings = {
   dayStart: 3,
   sort: { by: 'trending', reverse: false },
   filter: { difficulty: [], status: [] },
+  recStartVideo: true,
+  recMuteVideo: true,
+  recStopAtEnd: false,
 }
 
 // ---------- Lesen ----------
@@ -40,6 +43,9 @@ export function getSettings(): Settings {
   if (typeof s.dayStart !== 'number' || s.dayStart < 0 || s.dayStart > 6) s.dayStart = 3
   if (!s.sort || typeof s.sort !== 'object') s.sort = DEFAULT_SETTINGS.sort
   s.filter = normalizeFilter(r.filter)
+  for (const k of ['recStartVideo', 'recMuteVideo', 'recStopAtEnd'] as const) {
+    if (typeof s[k] !== 'boolean') s[k] = DEFAULT_SETTINGS[k]
+  }
   return s
 }
 

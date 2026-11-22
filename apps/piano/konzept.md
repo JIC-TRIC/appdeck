@@ -161,7 +161,8 @@ Stücke mit `milestones[]` werden beim Lesen in `progress` übersetzt.
 
 Einstellungen: `dailyGoalMinutes` (30), `videoMode` (`app` | `youtube`),
 `dayStart` (3), `sort { by, reverse }`, `filter { difficulty[], status[] }`
-(leer = alles). Felder der alten App
+(leer = alles), `recStartVideo` (an), `recMuteVideo` (an), `recStopAtEnd`
+(aus). Felder der alten App
 (`showExternalYouTubeButton`, `favoritePiecesCount`, `colorScheme`) bleiben
 stehen; `videoMode` fehlt → aus `showExternalYouTubeButton` (alt: an = YouTube).
 
@@ -245,6 +246,21 @@ Start übernimmt Piano die alten Schlüssel ohne Präfix, falls vorhanden.
   „In YouTube öffnen“.
 - [x] Große Uhr, „Läuft“/„Pausiert“, was heute davor schon geübt wurde.
 - [x] **Pause/Weiter** und **Fertig**.
+- [x] **Aufnahme** (roter Knopf): nimmt mit dem Mikrofon auf, ohne
+  Sprachverarbeitung, mit Zeit und Pegel. Das eingebettete Video startet mit
+  und ist dabei stumm (bei offenem Mikrofon spielt iOS den Ton der Seite nur
+  knisternd oder leise über den Hörer ab, er landete sonst in der Aufnahme),
+  danach ist der Ton wie vorher. Eine pausierte Uhr läuft mit der Aufnahme
+  weiter. Danach zum Probehören und **Teilen …** („In Dateien sichern“) als
+  `<Stück>_<JJJJ-MM-TT_HH-MM>.m4a`; die Datei steht schon beim Stoppen bereit,
+  weil Safari Teilen nur direkt im Tipp erlaubt. Mehrere Aufnahmen hintereinander.
+  App-Wechsel, Anruf oder Fehler beenden die Aufnahme, das Bisherige bleibt.
+  Bildschirm bleibt an. Kommt reine Stille vom Mikrofon, gibt es einen Hinweis;
+  nimmt ein anderes Mikrofon auf (Bluetooth), steht sein Name da.
+  Aufnahmen leben nur, solange Üben für das Stück offen ist – gespeichert werden
+  sie nicht (localStorage ist zu klein, erst mit IndexedDB, siehe ROADMAP).
+  Eine laufende oder nicht geteilte Aufnahme zählt beim Schließen wie 30 s Uhr:
+  es kommt erst „Wie lief’s?“, dort stehen die Aufnahmen auch zum Teilen.
 - [x] Karte „Ziel dieser Sitzung“: der nächste Schritt im Lernweg.
 
 ### 6 – Wie lief’s? (Blatt nach „Fertig“)
@@ -297,6 +313,9 @@ Start übernimmt Piano die alten Schlüssel ohne Präfix, falls vorhanden.
 ### 12 – Einstellungen
 - [x] Tagesziel (5–240 min, in 5er-Schritten), Videos öffnen (In der App · In
   YouTube), Tageswechsel (Blatt, Mitternacht bis 6 Uhr).
+- [x] Aufnahme: Video mitstarten, Tutorial-Ton stumm, Am Videoende stoppen.
+  Bei „In YouTube“ der Hinweis, dass es mit dem Video nur „In der App“ geht
+  (die YouTube-App unterbricht das Mikrofon).
 - [x] Backup teilen (iOS-Teilen-Menü, sonst Download), Backup importieren
   (mit Rückfrage), belegter Speicher.
 - [x] Alle Apps. Version.
@@ -312,6 +331,9 @@ src/store.ts        Lesen/Schreiben der Daten, Stücke/Sitzungen/Setlists änder
 src/model.ts        Lernweg, Status, Schwierigkeit, Meilensteine
 src/calc.ts         Tage, Woche, Serie, Kalender, Stück des Tages, Trend, Tagesliste, Verlauf
 src/util.ts         Datum, Formate, YouTube
+src/aufnahme.ts     Aufnahme: Format, Dateiname, Meldungen (getestet)
+src/useAufnahme.ts  Aufnahme: Mikrofon, Recorder, Pegel, Teilen
+src/youtube.ts      eingebettetes Video steuern (IFrame-API von YouTube)
 src/ui.tsx          Bausteine (Seite, Blatt, Klaviatur, Vorschaubild, …)
 src/icons.tsx       Linien-Icons
 src/views/          eine Datei pro Ansicht, Blätter in Sheets.tsx
@@ -321,6 +343,8 @@ src/Piano.css       alles Aussehen
 ## Nicht drin
 
 - Mehrere Farbschemen (früher 6) – eine Richtung, eine Akzentfarbe.
-- Metronom, Aufnahme, Erinnerungen (Push bräuchte einen Server).
+- Metronom, Erinnerungen (Push bräuchte einen Server).
+- Aufnahmen in der App aufbewahren (pro Stück, zum Vergleichen) – erst nach
+  dem Umzug auf IndexedDB.
 - Titel automatisch aus YouTube holen – ginge (YouTube-oEmbed erlaubt den Abruf
   von jic-tric.github.io, geprüft), ist aber bewusst noch nicht drin.

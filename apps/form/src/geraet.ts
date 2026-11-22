@@ -1,8 +1,6 @@
-// Was das Geraet fuers Training kann: einen kurzen Ton am Ende der Pause und
-// den Bildschirm anlassen. Beides nur, solange die App offen ist - iOS haelt
-// Web-Apps im Hintergrund an, eine Mitteilung gibt es dort nicht.
-
-import { useEffect } from 'react'
+// Was das Geraet fuers Training kann: einen kurzen Ton am Ende der Pause (den
+// Bildschirm anlassen: @lib/useWach). Nur, solange die App offen ist - iOS
+// haelt Web-Apps im Hintergrund an, eine Mitteilung gibt es dort nicht.
 
 // ---------- Ton ----------
 
@@ -82,36 +80,4 @@ export function tick(stark = false) {
   if (!ios) return
   schalterTick()
   if (stark) window.setTimeout(schalterTick, 110)
-}
-
-// ---------- Bildschirm an ----------
-
-export const kannWach = typeof navigator !== 'undefined' && 'wakeLock' in navigator
-
-/**
- * Haelt den Bildschirm an, solange `an` gilt. iOS gibt die Sperre beim
- * Verlassen der App frei - beim Zurueckkommen wird sie neu geholt.
- */
-export function useWach(an: boolean) {
-  useEffect(() => {
-    if (!an || !kannWach) return
-    let sperre: WakeLockSentinel | null = null
-    let vorbei = false
-    const hole = async () => {
-      if (vorbei || document.visibilityState !== 'visible') return
-      try {
-        sperre = await navigator.wakeLock.request('screen')
-      } catch {
-        sperre = null
-      }
-    }
-    void hole()
-    const sichtbar = () => void hole()
-    document.addEventListener('visibilitychange', sichtbar)
-    return () => {
-      vorbei = true
-      document.removeEventListener('visibilitychange', sichtbar)
-      void sperre?.release().catch(() => {})
-    }
-  }, [an])
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { IconGrid, IconImport, IconMinus, IconPlus, IconRight, IconShare } from '../icons'
-import { Page, Segmented } from '../ui'
+import { Page, Segmented, SwitchRow } from '../ui'
 import { updateSettings } from '../store'
 import { exportSnapshot, storageBytes } from '../storage'
 import { dateKey } from '../util'
@@ -52,6 +52,11 @@ function Einstellungen({ ctx }: ViewProps) {
     }
   }
 
+  const setRec = (patch: Partial<Pick<typeof settings, 'recStartVideo' | 'recMuteVideo' | 'recStopAtEnd'>>) => {
+    updateSettings(patch)
+    refresh()
+  }
+
   const dayStartLabel = settings.dayStart === 0 ? 'Mitternacht' : `${settings.dayStart}:00 Uhr`
 
   return (
@@ -100,6 +105,18 @@ function Einstellungen({ ctx }: ViewProps) {
             <IconRight className="p-chev" />
           </button>
         </div>
+      </section>
+
+      <section className="p-sec">
+        <h2 className="p-lbl p-grp">Aufnahme</h2>
+        <div className="p-list">
+          <SwitchRow label="Video mitstarten" on={settings.recStartVideo} onChange={(on) => setRec({ recStartVideo: on })} />
+          <SwitchRow label="Tutorial-Ton stumm" on={settings.recMuteVideo} onChange={(on) => setRec({ recMuteVideo: on })} />
+          <SwitchRow label="Am Videoende stoppen" on={settings.recStopAtEnd} onChange={(on) => setRec({ recStopAtEnd: on })} />
+        </div>
+        {settings.videoMode === 'youtube' ? (
+          <p className="p-note p-grp">Mit dem Video zusammen geht es nur bei „Videos öffnen: In der App“.</p>
+        ) : null}
       </section>
 
       <section className="p-sec">

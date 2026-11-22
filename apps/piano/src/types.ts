@@ -64,6 +64,10 @@ export interface Settings {
   dayStart: number
   sort: { by: SortBy; reverse: boolean }
   filter: PieceFilter
+  /** Aufnahme beim Ueben: Video mitstarten, Tutorial-Ton stumm, am Videoende stoppen */
+  recStartVideo: boolean
+  recMuteVideo: boolean
+  recStopAtEnd: boolean
   /** Felder der alten App (showExternalYouTubeButton, colorScheme, …) bleiben stehen */
   [legacy: string]: unknown
 }

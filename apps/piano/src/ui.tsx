@@ -269,6 +269,18 @@ export function Segmented<T extends string | number>({
   )
 }
 
+/** Zeile mit Schalter (Einstellungen) - die ganze Zeile schaltet. */
+export function SwitchRow({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button type="button" className="p-set-row" role="switch" aria-checked={on} onClick={() => onChange(!on)}>
+      <span className="p-row-main p-strong">{label}</span>
+      <span className={`p-switch${on ? ' on' : ''}`} aria-hidden="true">
+        <i />
+      </span>
+    </button>
+  )
+}
+
 // ---------- Stueck ----------
 
 const KEY_GROUPS = [[0, 1, 2, 3], [4, 5], [6], [7, 8]]

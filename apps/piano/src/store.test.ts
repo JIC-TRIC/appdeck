@@ -60,6 +60,12 @@ describe('Einstellungen', () => {
     storage.setItem('piano:settings', JSON.stringify({ showExternalYouTubeButton: false, videoMode: 'youtube' }))
     expect(getSettings().videoMode).toBe('youtube')
   })
+
+  it('Aufnahme: Video mitstarten und stumm sind an, Stopp am Ende aus - Unsinn faellt auf den Standard', () => {
+    expect(getSettings()).toMatchObject({ recStartVideo: true, recMuteVideo: true, recStopAtEnd: false })
+    storage.setItem('piano:settings', JSON.stringify({ recStartVideo: false, recMuteVideo: 'ja', recStopAtEnd: true }))
+    expect(getSettings()).toMatchObject({ recStartVideo: false, recMuteVideo: true, recStopAtEnd: true })
+  })
 })
 
 describe('Stücke', () => {

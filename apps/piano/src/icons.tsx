@@ -59,6 +59,18 @@ export const IconPause = ({ className }: P) => (
     <path d="M9 6v12M15 6v12" />
   </I>
 )
+/** Aufnehmen: voller Punkt */
+export const IconRec = ({ className }: P) => (
+  <I className={className}>
+    <circle className="f" cx="12" cy="12" r="6.5" />
+  </I>
+)
+/** Aufnahme stoppen: volles Quadrat */
+export const IconStop = ({ className }: P) => (
+  <I className={className}>
+    <rect className="f" x="7" y="7" width="10" height="10" rx="2" />
+  </I>
+)
 export const IconCheck = ({ className }: P) => (
   <I className={className}>
     <path d="M5 12.5l4.5 4.5L19 7.5" />

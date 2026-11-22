@@ -153,10 +153,13 @@ export function thumbnailUrl(url: string | undefined | null) {
 }
 
 // youtube-nocookie: setzt erst beim Abspielen Cookies. playsinline, sonst
-// springt das Video auf dem iPhone sofort ins Vollbild.
-export function embedUrl(url: string | undefined | null) {
+// springt das Video auf dem iPhone sofort ins Vollbild. enablejsapi + origin:
+// die Aufnahme steuert das Video (youtube.ts).
+export function embedUrl(url: string | undefined | null, origin?: string) {
   const id = extractVideoId(url)
-  return id ? `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0&modestbranding=1` : null
+  if (!id) return null
+  const api = origin ? `&enablejsapi=1&origin=${encodeURIComponent(origin)}` : ''
+  return `https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0&modestbranding=1${api}`
 }
 
 export function youtubeSearchUrl(query: string) {
