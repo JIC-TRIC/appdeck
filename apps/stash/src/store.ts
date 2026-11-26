@@ -9,10 +9,12 @@
  *   stash:geleert   { am, notizen }  der zuletzt geleerte Stapel, bis zum naechsten Leeren
  *   stash:inbox:geheim { repo, token } wohin „Senden“ geht - Schluessel auf
  *                   ":geheim" laesst das Backup aus (shared/backup.js)
+ *   stash:auftraege Auftrag[]        was per „Direkt umsetzen“ rausging, neuester zuerst
  */
 import { istRepo } from './senden'
 import { merkeTitel, TITEL_MAX } from './text'
-import type { Entwurf, Geleert, Inbox, Notiz } from './types'
+import { normalisiereRueckmeldung } from './umsetzen'
+import type { Auftrag, Entwurf, Geleert, Inbox, Notiz, Rueckmeldung } from './types'
 
 export const APP_ID = 'stash'
 
@@ -163,4 +165,73 @@ export const getInbox = () => normalisiereInbox(lies('inbox:geheim'))
 export function speichereInbox(inbox: Inbox | null) {
   if (inbox) schreibe('inbox:geheim', inbox)
   else entferne('inbox:geheim')
+}
+
+// ---------- Auftraege (Direkt umsetzen) ----------
+
+/** So viele Auftraege merkt sich Stash, aeltere fallen heraus. */
+export const AUFTRAEGE_MAX = 8
+
+const istName = (x: unknown): x is string => typeof x === 'string' && /^[\w.-]+\.json$/.test(x)
+
+/** Nur gueltige Auftraege, jeder Name einmal, neuester zuerst, hoechstens AUFTRAEGE_MAX. */
+export function normalisiereAuftraege(raw: unknown): Auftrag[] {
+  if (!Array.isArray(raw)) return []
+  const namen = new Set<string>()
+  const out: Auftrag[] = []
+  for (const x of raw) {
+    const a = obj(x)
+    if (!istName(a.name) || namen.has(a.name) || !zeit(a.gesendet)) continue
+    const z = obj(a.zurueck)
+    namen.add(a.name)
+    out.push({
+      name: a.name,
+      titel: typeof a.titel === 'string' ? saubererTitel(a.titel) : '',
+      text: typeof a.text === 'string' ? a.text.trim() : '',
+      gesendet: a.gesendet,
+      rueckmeldung: normalisiereRueckmeldung(a.rueckmeldung),
+      zurueck:
+        istName(z.name) && zeit(z.gesendet)
+          ? { name: z.name, gesendet: z.gesendet, rueckmeldung: normalisiereRueckmeldung(z.rueckmeldung) }
+          : null,
+    })
+  }
+  return out.sort((a, b) => b.gesendet - a.gesendet).slice(0, AUFTRAEGE_MAX)
+}
+
+export const getAuftraege = () => normalisiereAuftraege(lies('auftraege'))
+
+/** Ein neuer Auftrag kommt nach vorn. */
+export function merkeAuftrag(notiz: Notiz, name: string, jetzt = Date.now()) {
+  const neu: Auftrag = { name, titel: notiz.titel, text: notiz.text, gesendet: jetzt, rueckmeldung: null, zurueck: null }
+  schreibe('auftraege', normalisiereAuftraege([neu, ...getAuftraege()]))
+}
+
+/** Zuruecknehmen ist beauftragt. */
+export function merkeZurueck(name: string, zurueckName: string, jetzt = Date.now()) {
+  schreibe(
+    'auftraege',
+    getAuftraege().map((a) => (a.name === name ? { ...a, zurueck: { name: zurueckName, gesendet: jetzt, rueckmeldung: null } } : a)),
+  )
+}
+
+/** Was noch auf eine Rueckmeldung wartet: der Auftrag selbst oder sein Zuruecknehmen. */
+export const offeneNamen = (auftraege: Auftrag[]) =>
+  auftraege.flatMap((a) => [
+    ...(a.rueckmeldung ? [] : [a.name]),
+    ...(a.zurueck && !a.zurueck.rueckmeldung ? [a.zurueck.name] : []),
+  ])
+
+/** Rueckmeldung zu einem Namen eintragen - der eines Auftrags oder der seines Zuruecknehmens. */
+export function setzeRueckmeldung(name: string, rueckmeldung: Rueckmeldung) {
+  schreibe(
+    'auftraege',
+    getAuftraege().map((a) =>
+      a.name === name
+        ? { ...a, rueckmeldung }
+        : a.zurueck?.name === name
+          ? { ...a, zurueck: { ...a.zurueck, rueckmeldung } }
+          : a,
+    ),
+  )
 }

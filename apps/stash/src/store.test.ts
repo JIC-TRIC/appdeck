@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  AUFTRAEGE_MAX,
   ablegen,
+  getAuftraege,
+  merkeAuftrag,
+  merkeZurueck,
+  normalisiereAuftraege,
+  offeneNamen,
+  setzeRueckmeldung,
   getEntwurf,
   getGeleert,
   getInbox,
@@ -177,5 +184,38 @@ describe('Inbox', () => {
     expect(getInbox()).toEqual({ repo: 'a/b', token: 't' })
     speichereInbox(null)
     expect(getInbox()).toBeNull()
+  })
+})
+
+describe('Aufträge (Direkt umsetzen)', () => {
+  const notiz = { id: 'n1', titel: 'Tick', text: 'Todos ohne Datum', erstellt: 1 }
+  const fertig = { status: 'umgesetzt' as const, text: 'Geht jetzt.', commits: ['abc1234'], branch: null }
+
+  it('merken, Rückmeldung eintragen, zurücknehmen - offen ist, was noch wartet', () => {
+    merkeAuftrag(notiz, 'a.json', 1000)
+    expect(offeneNamen(getAuftraege())).toEqual(['a.json'])
+    setzeRueckmeldung('a.json', fertig)
+    expect(getAuftraege()[0].rueckmeldung).toEqual(fertig)
+    expect(offeneNamen(getAuftraege())).toEqual([])
+    merkeZurueck('a.json', 'b.json', 2000)
+    expect(offeneNamen(getAuftraege())).toEqual(['b.json'])
+    setzeRueckmeldung('b.json', { ...fertig, status: 'zurueckgenommen', commits: [] })
+    const a = getAuftraege()[0]
+    expect(a.rueckmeldung?.status).toBe('umgesetzt')
+    expect(a.zurueck?.rueckmeldung?.status).toBe('zurueckgenommen')
+  })
+
+  it('neuester zuerst, höchstens AUFTRAEGE_MAX, Kaputtes und Doppeltes fällt weg', () => {
+    const roh = [
+      ...Array.from({ length: AUFTRAEGE_MAX + 2 }, (_, i) => ({ name: `${i}.json`, titel: 't', text: '', gesendet: 1000 + i })),
+      { name: '../weg.json', gesendet: 5 },
+      { name: '3.json', gesendet: 9999 },
+      { name: 'ohne-zeit.json' },
+    ]
+    const out = normalisiereAuftraege(roh)
+    expect(out).toHaveLength(AUFTRAEGE_MAX)
+    expect(out[0].name).toBe(`${AUFTRAEGE_MAX + 1}.json`)
+    expect(out.filter((a) => a.name === '3.json')).toHaveLength(1)
+    expect(out.some((a) => a.name.includes('/'))).toBe(false)
   })
 })

@@ -1,7 +1,7 @@
 // Texte aus den Daten: Zeitangaben, der Text fuer die Zwischenablage und die
 // Titel-Vorschlaege. Alles ohne Speicher, getestet in text.test.ts.
 
-import type { Notiz } from './types'
+import type { Auftrag, Notiz } from './types'
 
 /** So viele zuletzt benutzte Titel stehen als Vorschlag unter dem Feld. */
 export const TITEL_MAX = 6
@@ -78,3 +78,28 @@ export function imStapelZuTitel(notizen: Notiz[], eingabe: string): Notiz[] {
   const t = eingabe.replace(/\s+/g, ' ').trim().toLowerCase()
   return t ? notizen.filter((n) => n.titel.toLowerCase() === t) : []
 }
+
+/**
+ * Wie es um einen Auftrag steht, fuer die Liste „Direkt umsetzen“: eine kurze
+ * Zeile, dazu der Text der Routine. art faerbt die Zeile (laeuft, ok, frage,
+ * fehler). Das Zuruecknehmen geht vor, sobald es beauftragt ist.
+ */
+export function auftragStand(a: Auftrag): { zeile: string; text: string; art: 'laeuft' | 'ok' | 'frage' | 'fehler' } {
+  const z = a.zurueck
+  if (z) {
+    if (!z.rueckmeldung) return { zeile: 'Wird zurückgenommen …', text: '', art: 'laeuft' }
+    if (z.rueckmeldung.status === 'zurueckgenommen') return { zeile: 'Zurückgenommen', text: z.rueckmeldung.text, art: 'ok' }
+    return { zeile: 'Zurücknehmen hat nicht geklappt', text: z.rueckmeldung.text, art: 'fehler' }
+  }
+  const r = a.rueckmeldung
+  if (!r) return { zeile: 'Wird umgesetzt …', text: '', art: 'laeuft' }
+  if (r.status === 'umgesetzt') return { zeile: 'Umgesetzt', text: r.text, art: 'ok' }
+  if (r.status === 'rueckfrage') return { zeile: 'Rückfrage', text: r.text, art: 'frage' }
+  if (r.status === 'branch')
+    return { zeile: `Nur auf Branch ${r.branch ?? ''}`.trim() + ' – am Laptop ansehen', text: r.text, art: 'frage' }
+  return { zeile: 'Nicht umgesetzt', text: r.text, art: 'fehler' }
+}
+
+/** Zuruecknehmen geht bei Umgesetztem mit Commits, solange es nicht schon beauftragt ist. */
+export const kannZuruecknehmen = (a: Auftrag) =>
+  a.rueckmeldung?.status === 'umgesetzt' && a.rueckmeldung.commits.length > 0 && !a.zurueck

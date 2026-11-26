@@ -20,6 +20,12 @@ selbst und WhatsApp Web. Gewählt wurde: **GitHub-Inbox** (statt Teilen-Knopf
 mit Notion oder WhatsApp), am Laptop **zeigen und auswählen**, nach dem Senden
 **automatisch leeren**.
 
+**Direkt umsetzen (26.11.2026):** Aufträge für appdeck sollen schon unterwegs
+umgesetzt und veröffentlicht werden, ohne Review. Gewählt wurde: **„Senden“
+bleibt wie es ist**, dazu ein Knopf für eine einzelne Notiz, eine
+**Claude-Code-Routine** in der Cloud statt eines eigenen Servers, **direkt auf
+`main`** mit festen Leitplanken und **Zurücknehmen** in Stash statt Review.
+
 ---
 
 ## Prinzipien
@@ -144,6 +150,40 @@ Der ganze Stapel geht als **eine Datei** in ein privates GitHub-Repo
   das Launcher-Backup aus (`shared/backup.js`), und „Ersetzen“ beim
   Wiederherstellen lässt sie stehen.
 
+### Direkt umsetzen (seit 26.11.2026)
+
+Eine einzelne Notiz geht als Auftrag an eine Claude-Code-Routine, die sie in
+appdeck umsetzt, testet und veröffentlicht. „Senden“ und `/stash` am Laptop
+bleiben, wie sie sind.
+
+- **Knopf:** Eine aufgeklappte Notiz im Stapel trägt darunter „Direkt
+  umsetzen“. Stash fragt einmal nach („Claude setzt die Notiz in appdeck um und
+  veröffentlicht sie ohne Prüfung …“), dann geht nur diese Notiz raus und
+  verlässt den Stapel (zurückholen wie nach dem Senden).
+- **Weg:** Stash legt `auftrag/<name>.json` ins Inbox-Repo (derselbe Token wie
+  beim Senden). Dort startet eine GitHub Action die Routine „Stash: direkt
+  umsetzen“ über ihren API-Trigger; der Token der Routine liegt als Secret auf
+  GitHub, nicht am Handy. Die Routine legt `ergebnis/<name>.json` zurück.
+  Format: `src/umsetzen.ts`, Regeln der Routine: `UMSETZEN.md` im Inbox-Repo.
+- **Leitplanken der Routine:** Bei Unklarheit eine Rückfrage statt raten. Nur
+  mit grünen Tests und Build auf `main`. Gespeicherte Daten (Format, Schlüssel,
+  Import/Export, Backup), Abhängigkeiten, Build, gemeinsamer Code und alles,
+  was Daten nach außen schickt, gehen nur auf einen Branch. Commits nach den
+  üblichen Regeln.
+- **Stand im Stapel:** Unter den Notizen steht „Direkt umsetzen“ mit den
+  letzten **8** Aufträgen (neuester zuerst, gestrichelt umrandet): Titel, Zeit,
+  zwei Zeilen Auftrag, dann der Stand – „Wird umgesetzt …“, „Umgesetzt“,
+  „Rückfrage“, „Nur auf Branch … – am Laptop ansehen“ oder „Nicht umgesetzt“
+  (rot), darunter der Text der Routine. Stash fragt den Stand ab, solange der
+  Stapel offen ist und etwas aussteht: beim Öffnen, beim Zurückkommen in die
+  App und alle 30 Sekunden.
+- **Zurücknehmen:** Bei „Umgesetzt“ steht „Zurücknehmen“ (mit Rückfrage). Das
+  ist ein zweiter Auftrag (`art: rueckgaengig` mit den Commits), die Routine
+  macht einen Revert und veröffentlicht ihn. Danach „Wird zurückgenommen …“,
+  dann „Zurückgenommen“.
+- Eine Rückfrage beantwortet man mit einer neuen Notiz, die wieder direkt
+  umgesetzt wird.
+
 ### Löschen
 
 - Nach erfolgreichem Kopieren fragt Stash: „Kopiert. 4 Notizen liegen in der
@@ -174,6 +214,7 @@ interface Notiz {
 | `stash:titel`   | `string[]` – zuletzt benutzte Titel, neuester zuerst, ≤ 6 |
 | `stash:geleert` | `{ am, notizen }` – zuletzt geleerter Stapel             |
 | `stash:inbox:geheim` | `{ repo, token }` – wohin „Senden“ geht         |
+| `stash:auftraege` | `Auftrag[]` – was direkt umgesetzt wurde, ≤ 8, mit Stand |
 
 Alles wird beim Lesen geprüft (`normalisiere*` in `store.ts`): Kaputtes und
 doppelte ids fallen weg. Das Launcher-Backup erfasst alles unter `stash:`,
@@ -210,7 +251,8 @@ Leiste „‹ Schreiben“, rechts das Zahnrad (Senden einrichten). Kopf: Anzahl
 („4 Notizen“) über dem Titel „Stapel“.
 Darunter jede Notiz als kleines Blatt: Titel (oder kursiv „Ohne Titel“), rechts
 die Zeit („heute 14:32“, „gestern 09:05“, „Fr 18:05“, älter „Mo 28.9. 08:00“),
-darunter die Notiz, höchstens vier Zeilen. Antippen klappt sie ganz auf.
+darunter die Notiz, höchstens vier Zeilen. Antippen klappt sie ganz auf, darunter
+steht dann „Direkt umsetzen“. Ganz unten die Liste „Direkt umsetzen“ (siehe oben).
 Unten: „Löschen“ (rot umrandet), „Kopieren“ (umrandet) und „Senden“
 (schwarz, während des Sendens „Sendet …“).
 
@@ -230,6 +272,7 @@ apps/stash/
   src/text.ts           Zeitangaben, Kopiertext, Titel-Vorschläge (text.test.ts)
   src/kopieren.ts       Zwischenablage mit Rückfallweg
   src/senden.ts         Senden an die GitHub-Inbox (senden.test.ts)
+  src/umsetzen.ts       Direkt umsetzen: Aufträge und Rückmeldungen (umsetzen.test.ts)
   src/sichtbar.ts       Bereich über der Tastatur
   src/ui.tsx, icons.tsx
   src/Stash.css
@@ -259,6 +302,14 @@ anschauen:
   Heute sind das nur eigene Repos. Kommt dort einmal fremder Code hin, den
   Token auf das Inbox-Repo beschränkt lassen (schlimmstenfalls liest jemand
   die Inbox) oder Stash woanders hosten.
+- [ ] **Token und Direkt umsetzen:** Seit es „Direkt umsetzen“ gibt, kann der
+  Inbox-Token mehr als die Inbox lesen: Wer ihn hat, kann Aufträge schreiben,
+  die die Routine in appdeck veröffentlicht. Die Routine schickt nichts nach
+  außen und liest keine `:geheim`-Schlüssel ohne Branch (UMSETZEN.md), trotzdem
+  gilt: den Token nur auf das Inbox-Repo beschränken und bei Verdacht neu
+  erzeugen.
+- [ ] **Am iPhone ausprobieren:** Knopf unter der aufgeklappten Notiz und die
+  Liste „Direkt umsetzen“ sind nur am Rechner gebaut.
 - [ ] **Nach Titel gruppieren** beim Kopieren (alle Kontor-Prompts zusammen) –
   war eine der Format-Optionen, nicht gewählt.
 - [ ] **Einzelne Notiz bearbeiten oder löschen** – bewusst nicht gewählt.

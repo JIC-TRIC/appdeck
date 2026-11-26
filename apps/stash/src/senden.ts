@@ -27,13 +27,18 @@ export function isoLokal(ms: number): string {
   )
 }
 
-/** Pfad und Inhalt der Datei fuer die Inbox. Das Kuerzel am Ende haelt zwei Sendungen einer Minute auseinander. */
-export function inboxDatei(notizen: Notiz[], jetzt = Date.now(), zufall = Math.random) {
+/** „2026-10-10-1432-x7k2.json“: Datum, Uhrzeit und ein Kuerzel, das zwei Sendungen einer Minute auseinanderhaelt. */
+export function dateiName(jetzt = Date.now(), zufall = Math.random) {
   const d = new Date(jetzt)
   const kuerzel = Math.floor(zufall() * 36 ** 4)
     .toString(36)
     .padStart(4, '0')
-  const pfad = `inbox/${datum(d)}-${zwei(d.getHours())}${zwei(d.getMinutes())}-${kuerzel}.json`
+  return `${datum(d)}-${zwei(d.getHours())}${zwei(d.getMinutes())}-${kuerzel}.json`
+}
+
+/** Pfad und Inhalt der Datei fuer die Inbox. */
+export function inboxDatei(notizen: Notiz[], jetzt = Date.now(), zufall = Math.random) {
+  const pfad = `inbox/${dateiName(jetzt, zufall)}`
   const inhalt = {
     gesendet: isoLokal(jetzt),
     notizen: notizen.map((n) => ({ id: n.id, titel: n.titel, text: n.text, erstellt: isoLokal(n.erstellt) })),
@@ -57,16 +62,29 @@ export function fehlerText(status: number): string {
   return `GitHub meldet Fehler ${status}.`
 }
 
+/** Base64 (wie GitHub es liefert, mit Zeilenumbruechen) zurueck zu UTF-8. */
+export function ausBase64(b64: string): string {
+  return new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0)))
+}
+
 export type Ergebnis = { ok: true } | { ok: false; meldung: string }
 
-type Fetch = typeof fetch
+export type Fetch = typeof fetch
 
-async function github(inbox: Inbox, pfad: string, init: RequestInit, f: Fetch): Promise<Ergebnis> {
+/** Ein Aufruf der GitHub-API: die Antwort, oder nicht ok mit Meldung (Status, falls GitHub geantwortet hat). */
+export async function anfrage(
+  inbox: Inbox,
+  pfad: string,
+  init: RequestInit,
+  f: Fetch,
+): Promise<{ ok: true; antwort: Response } | { ok: false; status: number | null; meldung: string }> {
   const abbruch = new AbortController()
   const uhr = setTimeout(() => abbruch.abort(), 20_000)
   try {
     const r = await f(`https://api.github.com/repos/${inbox.repo}${pfad}`, {
       ...init,
+      // Ob eine Rueckmeldung schon da ist, soll nicht aus dem Zwischenspeicher kommen.
+      cache: 'no-store',
       signal: abbruch.signal,
       headers: {
         Accept: 'application/vnd.github+json',
@@ -74,19 +92,29 @@ async function github(inbox: Inbox, pfad: string, init: RequestInit, f: Fetch): 
         ...(init.body ? { 'Content-Type': 'application/json' } : {}),
       },
     })
-    return r.ok ? { ok: true } : { ok: false, meldung: fehlerText(r.status) }
+    return r.ok ? { ok: true, antwort: r } : { ok: false, status: r.status, meldung: fehlerText(r.status) }
   } catch {
-    return { ok: false, meldung: 'Keine Verbindung.' }
+    return { ok: false, status: null, meldung: 'Keine Verbindung.' }
   } finally {
     clearTimeout(uhr)
   }
 }
 
+async function github(inbox: Inbox, pfad: string, init: RequestInit, f: Fetch): Promise<Ergebnis> {
+  const r = await anfrage(inbox, pfad, init, f)
+  return r.ok ? { ok: true } : { ok: false, meldung: r.meldung }
+}
+
+/** Legt eine neue Datei im Repo an (eine Sendung, ein Auftrag). */
+export function legeAn(inbox: Inbox, pfad: string, inhalt: string, message: string, f: Fetch = fetch): Promise<Ergebnis> {
+  const body = JSON.stringify({ message, content: base64(inhalt) })
+  return github(inbox, `/contents/${pfad}`, { method: 'PUT', body }, f)
+}
+
 /** Legt den Stapel als neue Datei in der Inbox ab. */
 export function sende(inbox: Inbox, notizen: Notiz[], jetzt = Date.now(), f: Fetch = fetch): Promise<Ergebnis> {
   const { pfad, inhalt } = inboxDatei(notizen, jetzt)
-  const body = JSON.stringify({ message: `stash: ${anzahl(notizen.length)}`, content: base64(inhalt) })
-  return github(inbox, `/contents/${pfad}`, { method: 'PUT', body }, f)
+  return legeAn(inbox, pfad, inhalt, `stash: ${anzahl(notizen.length)}`, f)
 }
 
 /** Kommt der Token an das Repo heran? Schreibrechte zeigt erst das Senden. */

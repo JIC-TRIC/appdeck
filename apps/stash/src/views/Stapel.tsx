@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { IconZahnrad } from '../icons'
-import { anzahl, wann } from '../text'
+import { anzahl, auftragStand, kannZuruecknehmen, wann } from '../text'
 import { Leiste } from '../ui'
-import type { Geleert, Notiz } from '../types'
+import type { Auftrag, Geleert, Notiz } from '../types'
 
 interface Props {
   notizen: Notiz[]
   geleert: Geleert | null
+  auftraege: Auftrag[]
   onZurueck: () => void
   /** Laeuft gerade ein Senden? Dann ist der Knopf aus. */
   sendet: boolean
   onSenden: () => void
+  onUmsetzen: (notiz: Notiz) => void
+  onZuruecknehmen: (auftrag: Auftrag) => void
   onKopieren: () => void
   onLoeschen: () => void
   onZurueckholen: () => void
@@ -21,12 +24,17 @@ interface Props {
 // Antippen klappt eine lange Notiz ganz auf. Unten: alles an die Inbox
 // senden, kopieren oder loeschen; das Zahnrad oben richtet das Senden ein.
 // Ist der Stapel leer, laesst sich der zuletzt geleerte zurueckholen.
+// Eine aufgeklappte Notiz laesst sich einzeln direkt umsetzen; was so
+// rausging, steht darunter unter „Direkt umsetzen“ mit seinem Stand.
 function Stapel({
   notizen,
   geleert,
+  auftraege,
   sendet,
   onZurueck,
   onSenden,
+  onUmsetzen,
+  onZuruecknehmen,
   onKopieren,
   onLoeschen,
   onZurueckholen,
@@ -77,6 +85,13 @@ function Stapel({
                   </span>
                   {n.text ? <span className="s-notiz-text">{n.text}</span> : null}
                 </button>
+                {offen.has(n.id) ? (
+                  <div className="s-notiz-aktion">
+                    <button type="button" className="s-link" disabled={sendet} onClick={() => onUmsetzen(n)}>
+                      Direkt umsetzen
+                    </button>
+                  </div>
+                ) : null}
               </li>
             ))}
           </ol>
@@ -95,6 +110,33 @@ function Stapel({
             ) : null}
           </div>
         )}
+
+        {auftraege.length ? (
+          <section className="s-auftraege" aria-label="Direkt umsetzen">
+            <p className="s-kicker">Direkt umsetzen</p>
+            <ol className="s-liste">
+              {auftraege.map((a) => {
+                const stand = auftragStand(a)
+                return (
+                  <li key={a.name} className="s-auftrag">
+                    <span className="s-notiz-kopf">
+                      <span className={`s-notiz-titel${a.titel ? '' : ' ohne'}`}>{a.titel || 'Ohne Titel'}</span>
+                      <span className="s-notiz-zeit">{wann(a.gesendet, jetzt)}</span>
+                    </span>
+                    {a.text ? <span className="s-auftrag-auftrag">{a.text}</span> : null}
+                    <span className={`s-auftrag-stand ${stand.art}`}>{stand.zeile}</span>
+                    {stand.text ? <span className="s-auftrag-text">{stand.text}</span> : null}
+                    {kannZuruecknehmen(a) ? (
+                      <button type="button" className="s-link links" disabled={sendet} onClick={() => onZuruecknehmen(a)}>
+                        Zurücknehmen
+                      </button>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ol>
+          </section>
+        ) : null}
       </div>
 
       {notizen.length ? (

@@ -712,6 +712,78 @@ textarea.s-text {
   text-underline-offset: 4px;
 }
 
+.s-link:disabled {
+  color: var(--text-3);
+}
+
+/* ---------- Direkt umsetzen ---------- */
+
+/* Unter einer aufgeklappten Notiz: der Knopf, der nur sie als Auftrag schickt. */
+.s-notiz-aktion {
+  display: flex;
+  justify-content: flex-end;
+  margin: -2px 4px -8px;
+}
+
+.s-auftraege {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+/* Wie eine Notiz, aber nicht antippbar und mit dem Stand darunter. */
+.s-auftrag {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 16px 15px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r);
+}
+
+.s-auftrag-auftrag {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--text-2);
+  font-family: var(--f-serif);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.s-auftrag-stand {
+  margin-top: 6px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.s-auftrag-stand.laeuft {
+  color: var(--text-3);
+  font-style: italic;
+  font-weight: 500;
+}
+
+.s-auftrag-stand.fehler {
+  color: var(--danger);
+}
+
+.s-auftrag-text {
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.s-link.links {
+  align-self: flex-start;
+  margin-bottom: -10px;
+}
+
 /* ---------- Ionic: Meldungen und Rueckfragen ---------- */
 
 ion-toast.s-toast {

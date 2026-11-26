@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useIonAlert, useIonToast } from '@ionic/react'
 import { PageStage } from '@lib/PageStage'
 import { useHistoryStack } from '@lib/useHistoryStack'
@@ -8,19 +8,25 @@ import { kopiere } from './kopieren'
 import { pruefe, REPO_VORSCHLAG, sende } from './senden'
 import { useSichtbar } from './sichtbar'
 import {
+  getAuftraege,
   getEntwurf,
   getGeleert,
   getInbox,
   getNotizen,
   getTitel,
   leeren,
+  merkeAuftrag,
+  merkeZurueck,
   normalisiereInbox,
+  offeneNamen,
+  setzeRueckmeldung,
   speichereEntwurf,
   speichereInbox,
   zurueckholen,
 } from './store'
 import { anzahl, kopierText } from './text'
-import type { Entwurf, Inbox, View } from './types'
+import { beauftrage, holeRueckmeldung, rueckgaengigDatei, umsetzenDatei } from './umsetzen'
+import type { Auftrag, Entwurf, Inbox, Notiz, View } from './types'
 
 // Zwei Seiten: Schreiben (Start) und Stapel. Seitenwechsel mit Zurueckwischen
 // wie Kontor und Piano (lib/PageStage.tsx, lib/useHistoryStack.ts).
@@ -30,7 +36,7 @@ function Stash() {
   const [tick, setTick] = useState(0)
   const refresh = useCallback(() => setTick((t) => t + 1), [])
   const daten = useMemo(
-    () => ({ notizen: getNotizen(), titel: getTitel(), geleert: getGeleert(), inbox: getInbox() }),
+    () => ({ notizen: getNotizen(), titel: getTitel(), geleert: getGeleert(), inbox: getInbox(), auftraege: getAuftraege() }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tick],
   )
@@ -91,7 +97,7 @@ function Stash() {
   const senden = async (inbox: Inbox | null = daten.inbox) => {
     const notizen = daten.notizen
     if (!notizen.length || sendet) return
-    if (!inbox) return einrichten(true)
+    if (!inbox) return einrichten((i) => void senden(i))
     setSendet(true)
     const r = await sende(inbox, notizen)
     setSendet(false)
@@ -101,7 +107,93 @@ function Stash() {
     melde(`${anzahl(notizen.length)} gesendet`)
   }
 
-  const einrichten = (dannSenden = false) => {
+  // Direkt umsetzen: nur diese eine Notiz, als Auftrag fuer die Routine. Sie
+  // veroeffentlicht ohne Pruefung - darum fragt Stash vorher einmal nach.
+  const umsetzen = (notiz: Notiz) =>
+    frage({
+      header: 'Direkt umsetzen?',
+      message: 'Claude setzt die Notiz in appdeck um und veröffentlicht sie ohne Prüfung. Zurücknehmen geht danach hier im Stapel.',
+      cssClass: 's-alert',
+      buttons: [
+        { text: 'Abbrechen', role: 'cancel' },
+        { text: 'Umsetzen', handler: () => void umsetzenJetzt(notiz) },
+      ],
+    })
+
+  const umsetzenJetzt = async (notiz: Notiz, inbox: Inbox | null = daten.inbox) => {
+    if (sendet) return
+    if (!inbox) return einrichten((i) => void umsetzenJetzt(notiz, i))
+    setSendet(true)
+    const datei = umsetzenDatei(notiz)
+    const r = await beauftrage(inbox, datei, `umsetzen: ${notiz.titel || 'Ohne Titel'}`)
+    setSendet(false)
+    if (!r.ok) return melde(`Nicht gesendet: ${r.meldung}`)
+    merkeAuftrag(notiz, datei.name)
+    leeren(Date.now(), new Set([notiz.id]))
+    refresh()
+    melde('Auftrag gesendet')
+  }
+
+  const zuruecknehmen = (auftrag: Auftrag) =>
+    frage({
+      header: 'Zurücknehmen?',
+      message: 'Claude nimmt die Änderung in appdeck wieder heraus und veröffentlicht das.',
+      cssClass: 's-alert',
+      buttons: [
+        { text: 'Abbrechen', role: 'cancel' },
+        { text: 'Zurücknehmen', role: 'destructive', handler: () => void zuruecknehmenJetzt(auftrag) },
+      ],
+    })
+
+  const zuruecknehmenJetzt = async (auftrag: Auftrag) => {
+    const inbox = daten.inbox
+    const commits = auftrag.rueckmeldung?.commits ?? []
+    if (!inbox || !commits.length || sendet) return
+    setSendet(true)
+    const datei = rueckgaengigDatei(auftrag.name, commits)
+    const r = await beauftrage(inbox, datei, `rückgängig: ${auftrag.titel || 'Ohne Titel'}`)
+    setSendet(false)
+    if (!r.ok) return melde(`Nicht gesendet: ${r.meldung}`)
+    merkeZurueck(auftrag.name, datei.name)
+    refresh()
+    melde('Wird zurückgenommen')
+  }
+
+  // Rueckmeldungen abholen, solange der Stapel offen ist und etwas aussteht:
+  // gleich beim Oeffnen, beim Zurueckkommen in die App und alle 30 Sekunden.
+  const stapelOffen = stack.length > 0
+  const offen = offeneNamen(daten.auftraege)
+  const offenKey = offen.join(' ')
+  const fragt = useRef(false)
+  const repo = daten.inbox?.repo ?? ''
+  const token = daten.inbox?.token ?? ''
+  useEffect(() => {
+    if (!stapelOffen || !repo || !token || !offenKey) return
+    const inbox = { repo, token }
+    const abholen = async () => {
+      if (fragt.current || document.visibilityState !== 'visible') return
+      fragt.current = true
+      let neu = false
+      for (const name of offenKey.split(' ')) {
+        const r = await holeRueckmeldung(inbox, name)
+        if (r.ok && r.rueckmeldung) {
+          setzeRueckmeldung(name, r.rueckmeldung)
+          neu = true
+        }
+      }
+      fragt.current = false
+      if (neu) refresh()
+    }
+    void abholen()
+    const uhr = window.setInterval(() => void abholen(), 30_000)
+    document.addEventListener('visibilitychange', abholen)
+    return () => {
+      window.clearInterval(uhr)
+      document.removeEventListener('visibilitychange', abholen)
+    }
+  }, [stapelOffen, offenKey, repo, token, refresh])
+
+  const einrichten = (danach?: (inbox: Inbox) => void) => {
     const bisher = daten.inbox
     frage({
       header: 'Senden an GitHub',
@@ -138,7 +230,7 @@ function Stash() {
             ]
           : []),
         {
-          text: dannSenden ? 'Speichern und senden' : 'Speichern',
+          text: danach ? 'Speichern und senden' : 'Speichern',
           handler: (werte: unknown) => {
             const inbox = normalisiereInbox(werte)
             if (!inbox) {
@@ -147,7 +239,7 @@ function Stash() {
             }
             speichereInbox(inbox)
             refresh()
-            if (dannSenden) void senden(inbox)
+            if (danach) danach(inbox)
             else
               void pruefe(inbox).then((r) =>
                 melde(r.ok ? `Verbunden mit ${inbox.repo}` : `Nicht verbunden: ${r.meldung}`),
@@ -176,7 +268,10 @@ function Stash() {
       <Stapel
         notizen={daten.notizen}
         geleert={daten.geleert}
+        auftraege={daten.auftraege}
         sendet={sendet}
+        onUmsetzen={umsetzen}
+        onZuruecknehmen={zuruecknehmen}
         onZurueck={back}
         onSenden={() => void senden()}
         onKopieren={kopieren}

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   anzahl,
+  auftragStand,
   imStapelZuTitel,
+  kannZuruecknehmen,
   istGewaehlt,
   kopierText,
   merkeTitel,
@@ -114,5 +116,32 @@ describe('imStapelZuTitel', () => {
   it('findet nichts bei leerem Titel oder nur halb getipptem', () => {
     expect(imStapelZuTitel(stapel, '')).toEqual([])
     expect(imStapelZuTitel(stapel, 'Kon')).toEqual([])
+  })
+})
+
+describe('auftragStand', () => {
+  const basis = { name: 'a.json', titel: 'Tick', text: 'x', gesendet: 1, rueckmeldung: null, zurueck: null }
+  const um = { status: 'umgesetzt' as const, text: 'Geht jetzt.', commits: ['abc1234'], branch: null }
+
+  it('läuft, umgesetzt, Rückfrage, Branch, Fehler', () => {
+    expect(auftragStand(basis)).toMatchObject({ zeile: 'Wird umgesetzt …', art: 'laeuft' })
+    expect(auftragStand({ ...basis, rueckmeldung: um })).toEqual({ zeile: 'Umgesetzt', text: 'Geht jetzt.', art: 'ok' })
+    expect(auftragStand({ ...basis, rueckmeldung: { ...um, status: 'rueckfrage', text: 'Welche Seite?' } }).art).toBe('frage')
+    expect(auftragStand({ ...basis, rueckmeldung: { ...um, status: 'branch', branch: 'claude/x' } }).zeile).toBe(
+      'Nur auf Branch claude/x – am Laptop ansehen',
+    )
+    expect(auftragStand({ ...basis, rueckmeldung: { ...um, status: 'fehler' } }).art).toBe('fehler')
+  })
+
+  it('Zurücknehmen geht vor und geht nur einmal', () => {
+    const a = { ...basis, rueckmeldung: um }
+    expect(kannZuruecknehmen(a)).toBe(true)
+    const z = { ...a, zurueck: { name: 'b.json', gesendet: 2, rueckmeldung: null } }
+    expect(kannZuruecknehmen(z)).toBe(false)
+    expect(auftragStand(z).zeile).toBe('Wird zurückgenommen …')
+    expect(
+      auftragStand({ ...z, zurueck: { ...z.zurueck, rueckmeldung: { ...um, status: 'zurueckgenommen' as const } } }).zeile,
+    ).toBe('Zurückgenommen')
+    expect(kannZuruecknehmen({ ...a, rueckmeldung: { ...um, commits: [] } })).toBe(false)
   })
 })
