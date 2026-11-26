@@ -18,6 +18,15 @@ type AccById = Record<string, Account>
 type CatById = Record<string, Category>
 type RangeLike = Pick<Range, 'from' | 'to'>
 
+// Ab wann ein Zeitraum zaehlt: sein erster Tag, aber nie vor der ersten
+// Buchung. Wer im August mit Kontor anfaengt, hat Januar bis Juli nicht
+// "nichts ausgegeben", sondern nichts erfasst - sonst drueckten diese Monate
+// Durchschnitt und Hochrechnung und zaehlten als ausgabenfreie Tage.
+export function zaehltAb(range: RangeLike, firstKey: string | null) {
+  if (!range.from) return firstKey
+  return firstKey && firstKey > range.from ? firstKey : range.from
+}
+
 export interface Flow {
   exp: number
   inc: number
@@ -152,7 +161,8 @@ export interface SeriesPoint {
 }
 
 // Balkenreihe passend zum Zeitraum: Monat und Woche pro Tag, Jahr und Gesamt
-// pro Monat. Ein Tag hat genau einen Balken.
+// pro Monat. Ein Tag hat genau einen Balken. Vor der ersten Buchung gibt es
+// keine Balken, leere Monate davor wuerden den Durchschnitt druecken.
 export function seriesForPeriod({
   entries,
   kind,
@@ -171,7 +181,7 @@ export function seriesForPeriod({
   const perMonth = kind === 'year' || kind === 'all'
   const map = new Map<string, Omit<SeriesPoint, 'key'>>()
 
-  const from = range.from ?? firstKey ?? todayKey()
+  const from = zaehltAb(range, firstKey) ?? todayKey()
   const to = range.to ?? todayKey()
 
   if (perMonth) {
@@ -263,7 +273,7 @@ export function spendFreeDays(
   countBoundary: boolean,
   firstKey: string | null,
 ) {
-  const from = range.from ?? firstKey
+  const from = zaehltAb(range, firstKey)
   if (!from) return { free: 0, total: 0 }
   const today = todayKey()
   const to = range.to && range.to < today ? range.to : today
@@ -288,7 +298,7 @@ export function spendFreeDays(
 // der Zeitraum laeuft.
 export function projection(exp: number, range: RangeLike, firstKey: string | null) {
   const today = todayKey()
-  const from = range.from ?? firstKey
+  const from = zaehltAb(range, firstKey)
   if (!from || !range.to || range.to <= today) return null
   const daysSoFar = Math.max(1, Math.round((parseKey(today).getTime() - parseKey(from).getTime()) / 86400000) + 1)
   const daysTotal = Math.round((parseKey(range.to).getTime() - parseKey(from).getTime()) / 86400000) + 1
@@ -367,7 +377,7 @@ export function weekdayProfile(
 ) {
   // Vor der ersten Buchung war nichts erfasst - diese Tage wuerden als
   // "nichts ausgegeben" zaehlen und jeden Median auf null druecken.
-  const from = range.from && firstKey && firstKey > range.from ? firstKey : range.from ?? firstKey
+  const from = zaehltAb(range, firstKey)
   const today = todayKey()
   const to = range.to && range.to < today ? range.to : today
   if (!from || to < from) return null
@@ -412,7 +422,7 @@ export function wealthDelta(entry: Entry) {
 // Buchungen danach. Hoechstens ~40 Punkte, damit die Linie ruhig bleibt.
 export function wealthSeries(entries: Entry[], accounts: Account[], range: RangeLike, firstKey: string | null) {
   // Erst ab der ersten Buchung - davor waere die Linie nur eine flache Gerade.
-  const from = range.from && firstKey && firstKey > range.from ? firstKey : range.from ?? firstKey
+  const from = zaehltAb(range, firstKey)
   const today = todayKey()
   const to = range.to && range.to < today ? range.to : today
   if (!from || to < from) return null

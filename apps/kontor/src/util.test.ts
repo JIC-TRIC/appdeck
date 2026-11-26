@@ -96,6 +96,12 @@ describe('Zeiträume', () => {
     expect(shiftPeriod('week', '2026-09-24', 1, 1)).toBe('2026-09-28')
   })
 
+  it('Jahr der ersten Buchung zeigt, ab wann es zählt', () => {
+    expect(periodRange('year', '2026-09-27', 1, '2026-08-03').sub).toBe('ab 03.08.')
+    expect(periodRange('year', '2026-09-27', 1, '2026-01-01').sub).toBe('Januar – Dezember')
+    expect(periodRange('year', '2027-03-01', 1, '2026-08-03').sub).toBe('Januar – Dezember')
+  })
+
   it('Gesamt hat keine Grenzen', () => {
     const r = periodRange('all', '2026-09-27', 1, '2025-03-01')
     expect([r.from, r.to, r.sub]).toEqual([null, null, 'seit 01.03.2025'])

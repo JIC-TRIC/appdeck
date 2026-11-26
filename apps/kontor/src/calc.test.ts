@@ -5,6 +5,7 @@ import {
   categoryUsage,
   entryFlow,
   projection,
+  seriesForPeriod,
   spendFreeDays,
   totalsInRange,
   wealthSeries,
@@ -136,6 +137,31 @@ describe('Auswertungen, die vom heutigen Tag abhängen', () => {
   it('Hochrechnung: Tempo bis heute auf den ganzen Monat, abgelaufene Zeiträume ohne', () => {
     expect(projection(30000, periodRange('month', '2026-09-10'), null)).toBe(90000)
     expect(projection(30000, periodRange('month', '2026-08-10'), null)).toBeNull()
+  })
+
+  it('Jahr zählt erst ab der ersten Buchung, nicht ab dem 1. Januar', () => {
+    // Erste Buchung am 1.8., heute ist der 10.9. - also 41 erfasste Tage
+    const entries = [
+      entry({ type: 'expense', amountCent: 4100, date: '2026-08-01', categoryId: 'c' }),
+      entry({ type: 'expense', amountCent: 4100, date: '2026-09-03', categoryId: 'c' }),
+    ]
+    const jahr = periodRange('year', '2026-09-10')
+    expect(spendFreeDays(entries, jahr, accById, false, '2026-08-01')).toEqual({ free: 39, total: 41 })
+    // 8200 in 41 Tagen, hochgerechnet auf 1.8. bis 31.12. (153 Tage)
+    expect(projection(8200, jahr, '2026-08-01')).toBe(30600)
+    const reihe = seriesForPeriod({ entries, kind: 'year', range: jahr, accById, countBoundary: false, firstKey: '2026-08-01' })
+    expect(reihe.points.map((p) => p.key)).toEqual(['2026-08', '2026-09', '2026-10', '2026-11', '2026-12'])
+    // Ohne erste Buchung bleibt es beim ganzen Zeitraum
+    expect(spendFreeDays(entries, jahr, accById, false, null).total).toBe(253)
+  })
+
+  it('Monat mit der ersten Buchung mittendrin zählt ab diesem Tag', () => {
+    const entries = [entry({ type: 'expense', amountCent: 500, date: '2026-09-07', categoryId: 'c' })]
+    const monat = periodRange('month', '2026-09-10')
+    expect(spendFreeDays(entries, monat, accById, false, '2026-09-07')).toEqual({ free: 3, total: 4 })
+    const reihe = seriesForPeriod({ entries, kind: 'month', range: monat, accById, countBoundary: false, firstKey: '2026-09-07' })
+    expect(reihe.points[0].key).toBe('2026-09-07')
+    expect(reihe.points[reihe.points.length - 1].key).toBe('2026-09-30')
   })
 })
 

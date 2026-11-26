@@ -209,11 +209,15 @@ export function periodRange(
     }
   }
   if (kind === 'year') {
+    const from = `${d.getFullYear()}-01-01`
+    const to = `${d.getFullYear()}-12-31`
     return {
-      from: `${d.getFullYear()}-01-01`,
-      to: `${d.getFullYear()}-12-31`,
+      from,
+      to,
       label: String(d.getFullYear()),
-      sub: 'Januar – Dezember',
+      // Im Jahr der ersten Buchung zaehlt die Statistik erst ab ihr - das soll
+      // man sehen, sonst wirken Durchschnitt und Hochrechnung falsch.
+      sub: firstKey && firstKey > from && firstKey <= to ? `ab ${formatDayShort(firstKey)}` : 'Januar – Dezember',
     }
   }
   return {

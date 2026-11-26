@@ -513,6 +513,11 @@ fuers Hochformat gerechnet – von oben nach unten:
       Miete nicht den Dienstag zum teuersten Tag macht; ab Zeitraum Monat
 - [x] Vermoegensverlauf ueber alle Konten (auch ausserhalb der Gesamtbalance);
       Anfangssalden zaehlen nicht als Zuwachs, Korrekturen schon
+- [x] **Gezaehlt wird erst ab der ersten Buchung.** Wer im August anfaengt,
+      hat Januar bis Juli nichts erfasst, nicht nichts ausgegeben: Ø pro Tag,
+      Hochrechnung, Tage ohne Ausgaben, Balken, Wochentage und Vermoegen
+      beginnen am Tag der ersten Buchung. Im Jahr steht dann „ab 03.08."
+      statt „Januar – Dezember" unter der Jahreszahl
 
 ### 11 – Kategorien
 
