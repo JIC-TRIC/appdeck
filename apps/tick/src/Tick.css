@@ -859,6 +859,34 @@ button.t-ck::after {
   filter: brightness(0.94);
 }
 
+/* ✕ am gewaehlten Datum im Schnellfeld: ein Tipp nimmt es heraus. */
+.t-chip .t-chip-x {
+  width: 13px;
+  height: 13px;
+  margin-right: -3px;
+  stroke-width: 2.4;
+  opacity: 0.7;
+}
+
+/* Beim eigenen Datum liegt das ✕ als Knopf ueber dem Datumsfeld, damit es nicht den Kalender oeffnet. */
+.t-chip-weg {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin: 0 -13px 0 -6px;
+  padding: 0 10px 0 6px;
+  border: 0;
+  border-radius: 0 999px 999px 0;
+  background: none;
+  color: inherit;
+}
+
+.t-chip-weg .t-chip-x {
+  margin-right: 0;
+}
+
 /* Datum: ein unsichtbares Datumsfeld liegt ueber dem Chip und oeffnet den Kalender. */
 .t-datum input {
   position: absolute;

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { IonModal } from '@ionic/react'
-import { IconKalender } from './icons'
+import { IconKalender, IconX } from './icons'
 import { teile } from './liste'
 import { faelligText, plusTage } from './tage'
 
@@ -31,6 +31,10 @@ export function Markiert({ text, q }: { text: string; q: string }) {
  * Heute, Morgen, Datum … (und im Todo Ohne) als Chips. Ein Tipp auf den
  * gewaehlten nimmt ihn wieder heraus. Datum oeffnet den Kalender des Telefons
  * ueber ein unsichtbares Datumsfeld.
+ *
+ * Ohne den Chip „Ohne“ (im Schnellfeld, wo er hinter den Rand rutschen wuerde)
+ * traegt der gewaehlte ein ✕ - sonst sieht man nicht, dass ein Todo auch ohne
+ * Datum geht. Auf „Heute“ ist Heute ja schon vorgewaehlt.
  */
 export function DatumChips({
   wert,
@@ -48,6 +52,7 @@ export function DatumChips({
 }) {
   const morgen = plusTage(heute, 1)
   const anderer = wert !== null && wert !== heute && wert !== morgen
+  const kreuz = ohne ? null : <IconX className="t-chip-x" />
   const chip = (tag: string, text: string) => (
     <button
       type="button"
@@ -57,6 +62,7 @@ export function DatumChips({
       onClick={() => onWahl(wert === tag ? null : tag)}
     >
       {text}
+      {wert === tag ? kreuz : null}
     </button>
   )
   return (
@@ -67,6 +73,21 @@ export function DatumChips({
         <IconKalender />
         {anderer && wert ? faelligText(wert, heute) : 'Datum'}
         <input type="date" value={wert ?? ''} onChange={(e) => onWahl(e.target.value || null)} aria-label="Fällig am" />
+        {/* Der Chip selbst oeffnet den Kalender, das ✕ liegt darueber und nimmt das Datum heraus. */}
+        {anderer && kreuz ? (
+          <button
+            type="button"
+            className="t-chip-weg"
+            aria-label="Ohne Datum"
+            onMouseDown={halten ? fokusBleibt : undefined}
+            onClick={(e) => {
+              e.preventDefault()
+              onWahl(null)
+            }}
+          >
+            {kreuz}
+          </button>
+        ) : null}
       </label>
       {ohne ? (
         <button type="button" className={`t-chip${wert === null ? ' sel' : ''}`} aria-pressed={wert === null} onClick={() => onWahl(null)}>

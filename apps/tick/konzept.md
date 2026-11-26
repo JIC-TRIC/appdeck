@@ -110,6 +110,8 @@ Die Kurzfassung, Details unter „Regeln“. Die Nummern in Klammern sind die An
   das geht im Ordner oder in „Alle“. Kein Sortieren, ⋯ bietet nur „Neuer Ordner“.
 - [x] Das Schnellfeld legt hier in den Eingang mit **Heute** als Fälligkeit. Beim Verlassen fällt das Datum
   wieder weg, wenn es noch auf heute steht.
+- [x] Ein Todo ohne Datum geht hier trotzdem: das ✕ an „Heute“ nimmt das Datum heraus, das Todo landet im
+  Eingang („In Eingang abgelegt“).
 
 ### Ordnerseite
 
@@ -137,7 +139,9 @@ Die Kurzfassung, Details unter „Regeln“. Die Nummern in Klammern sind die An
   Tipp öffnet die Tastatur, das Feld sitzt darüber (Tick legt sich auf den sichtbaren Ausschnitt wie Stash).
 - [x] Unter dem Feld eine Chip-Zeile: **Ordner** (Farbpunkt + Name, ein Tipp öffnet die Auswahl), **Heute**,
   **Morgen**, **Datum …** (öffnet den Kalender des Telefons). Ein Tipp auf den gewählten Datums-Chip nimmt
-  ihn wieder heraus. Die Chips nehmen dem Feld den Fokus nicht, die Tastatur bleibt stehen.
+  ihn wieder heraus, dafür trägt er ein **✕** (beim eigenen Datum ist nur das ✕ der Knopf, der Chip öffnet den
+  Kalender). Ein „Ohne“ wie im Todo-Blatt passt hier nicht mehr in die Zeile. Die Chips nehmen dem Feld den
+  Fokus nicht, die Tastatur bleibt stehen.
 - [x] Vorgewählt ist der offene Ordner, auf dem Start und in „Alle“ der Eingang. Eine andere Seite setzt den
   Ordner neu.
 - [x] Das **Plus** links im Feld oder **Weiter** auf der Tastatur legt an. Das Plus bleibt beim Tippen stehen
