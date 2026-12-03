@@ -322,12 +322,14 @@ Hauptansicht
         halben Prozent liegt, denn dann stuende dort „0 %"
   - [x] Zwischen zwei Segmenten bleibt eine **feine Luecke**; ohne sie laufen
         zwei aehnliche Farben ineinander
-  - [x] Erst ab **mehr als 10** Posten wandert der Schwanz nach „Sonstiges".
-        Die Grenze liegt bewusst hoeher als die Zahl der Beschriftungen: so
-        zeigt der Ring die Verteilung, statt sie hinter einem dicken
-        Sammelposten zu verstecken
-  - [x] Ab mehr als 7 Posten wandert der Schwanz nach „Sonstiges"; das
-        Kategorie-Detail listet dann die gebuendelten Buchungen
+  - [x] Erst ab **mehr als 16** Posten wandert der Schwanz nach „Sonstiges";
+        das Kategorie-Detail listet dann die gebuendelten Buchungen. Die
+        Grenze liegt bewusst hoeher als die Zahl der Beschriftungen: so zeigt
+        der Ring die Verteilung, statt sie hinter einem dicken Sammelposten zu
+        verstecken. Bis 03.12.2026 lag sie bei 10 – mit feiner aufgeteilten
+        Kategorien hatte ein Monat aber 15, und das zweitgroesste Stueck im
+        Ring war dann ein grauer Sammelposten. Kleine Segmente werden schmal,
+        behalten aber eine Mindestlaenge und bleiben antippbar
   - [x] Selbst gezeichnetes SVG, keine Chart-Library
   - [x] Leerer Zeitraum: grauer Ring mit „Keine Ausgaben"
 - [x] **Saldoleiste**: Gesamtbalance + Zahl der Konten, antippen → Konten.

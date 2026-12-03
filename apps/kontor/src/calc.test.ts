@@ -90,24 +90,31 @@ describe('totalsInRange', () => {
 describe('breakdown – Segmente für den Donut', () => {
   const cats: Record<string, Category> = {}
   const entries: Entry[] = []
-  // 12 Kategorien mit 1200, 1100, … 100 Cent
-  for (let i = 0; i < 12; i += 1) {
+  // 18 Kategorien mit 1800, 1700, … 100 Cent
+  for (let i = 0; i < 18; i += 1) {
     const id = `c${i}`
     cats[id] = { id, name: id, kind: 'expense', icon: 'dots', color: '#000', budgetCent: null, archived: false, order: i }
-    entries.push(entry({ type: 'expense', amountCent: (12 - i) * 100, date: '2026-09-10', categoryId: id }))
+    entries.push(entry({ type: 'expense', amountCent: (18 - i) * 100, date: '2026-09-10', categoryId: id }))
   }
   const bd = breakdown({ entries, range: ALLE, kind: 'expense', catById: cats, accById, countBoundary: false })
 
-  it('bündelt ab zehn Segmenten den Schwanz unter „Sonstiges“', () => {
-    expect(bd.segments).toHaveLength(10)
-    const rest = bd.segments[9]
+  it('bündelt erst ab sechzehn Segmenten den Schwanz unter „Sonstiges“', () => {
+    expect(bd.segments).toHaveLength(16)
+    const rest = bd.segments[15]
     expect(rest.id).toBe(ID_OTHER)
-    expect(rest.members).toEqual(['c9', 'c10', 'c11'])
+    expect(rest.members).toEqual(['c15', 'c16', 'c17'])
     expect(rest.value).toBe(300 + 200 + 100)
   })
 
+  it('zeigt sechzehn Kategorien noch einzeln', () => {
+    const sechzehn = entries.slice(0, 16)
+    const ohne = breakdown({ entries: sechzehn, range: ALLE, kind: 'expense', catById: cats, accById, countBoundary: false })
+    expect(ohne.segments).toHaveLength(16)
+    expect(ohne.segments.some((s) => s.id === ID_OTHER)).toBe(false)
+  })
+
   it('sortiert absteigend und die Anteile ergeben zusammen 100 %', () => {
-    expect(bd.total).toBe(7800)
+    expect(bd.total).toBe(17100)
     expect(bd.segments[0].id).toBe('c0')
     const sum = bd.segments.reduce((s, x) => s + x.share, 0)
     expect(sum).toBeCloseTo(1, 10)

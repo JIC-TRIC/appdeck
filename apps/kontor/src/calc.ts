@@ -91,7 +91,10 @@ export function breakdown({
   catById,
   accById,
   countBoundary,
-  maxSegments = 10,
+  // 16 statt frueher 10: bei feiner aufgeteilten Kategorien hat ein Monat
+  // leicht 15 davon, und dann waere das zweitgroesste Stueck im Ring ein
+  // grauer Sammelposten. Kleine Segmente werden schmal, bleiben aber antippbar.
+  maxSegments = 16,
 }: {
   entries: Entry[]
   range: RangeLike
