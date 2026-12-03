@@ -170,6 +170,54 @@ const GLYPHS: Record<string, ReactNode> = {
   ),
   plane: <path d="M10.6 3.8a1.4 1.4 0 0 1 2.8 0V9l6.6 3.8v2.1l-6.6-1.8v3.6l2.3 1.8v1.5L12 19l-3.7 1v-1.5l2.3-1.8v-3.6L4 14.9v-2.1L10.6 9z" />,
   heart: <path d="M12 19.6C12 19.6 4.6 15.1 4.6 10a3.7 3.7 0 0 1 7.4-2 3.7 3.7 0 0 1 7.4 2c0 5.1-7.4 9.6-7.4 9.6z" />,
+  // Seit 03.12.2026: damit jede Kategorie ein eigenes Symbol bekommt, auch
+  // wenn Ausgaben und Einnahmen gleich heissen (Geschenke, Sonstiges).
+  dumbbell: (
+    <>
+      <path d="M6 7.5h2.5v9H6z" />
+      <path d="M15.5 7.5H18v9h-2.5z" />
+      <path d="M3.5 9.5H6v5H3.5z" />
+      <path d="M18 9.5h2.5v5H18z" />
+      <path d="M8.5 12h7" />
+    </>
+  ),
+  bottle: (
+    <>
+      <path d="M7.5 11.5h9V20h-9z" />
+      <path d="M10 11.5V9h4v2.5" />
+      <path d="M12 9V4.5" />
+      <path d="M9.5 4.5h6L17 6" />
+      <path d="M10.5 15.5h3" />
+    </>
+  ),
+  star: <path d="M12 4.4 14.1 9.7 19.8 10.1 15.4 13.7 16.8 19.2 12 16.2 7.2 19.2 8.6 13.7 4.2 10.1 9.9 9.7z" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  envelope: (
+    <>
+      <path d="M3.5 6.5h17v11h-17z" />
+      <path d="M3.5 7 12 13.5 20.5 7" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="7.9" cy="12" r=".7" />
+      <circle cx="12" cy="12" r=".7" />
+      <circle cx="16.1" cy="12" r=".7" />
+    </>
+  ),
+  // Der Schraubenschluessel liest sich klein eher als Stift.
+  hammer: (
+    <g transform="translate(-1.25 1.25) rotate(45 12 12)">
+      <path d="M7.5 4.5h9v4h-9z" />
+      <path d="M12 8.5v12" />
+    </g>
+  ),
   transfer: (
     <>
       <path d="M4 9h14l-3-3" />
@@ -188,9 +236,10 @@ const GLYPHS: Record<string, ReactNode> = {
 
 // Die Auswahl, die im Kategorie-Formular angeboten wird.
 export const ICON_KEYS = [
-  'basket', 'cutlery', 'house', 'bus', 'tag', 'health', 'shield', 'monitor',
-  'cocktail', 'ticket', 'plane', 'book', 'gift', 'heart', 'person', 'briefcase',
-  'wrench', 'refund', 'trend', 'phone', 'shirt', 'pet', 'card', 'piggy', 'dots',
+  'basket', 'cutlery', 'house', 'bus', 'tag', 'health', 'bottle', 'shield', 'monitor',
+  'cocktail', 'ticket', 'plane', 'book', 'gift', 'envelope', 'heart', 'person', 'star',
+  'briefcase', 'clock', 'wrench', 'hammer', 'dumbbell', 'refund', 'trend', 'phone', 'shirt', 'pet',
+  'card', 'cash', 'piggy', 'dots', 'more',
 ]
 
 export function Glyph({ name }: { name: string }) {

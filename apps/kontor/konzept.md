@@ -524,7 +524,12 @@ fuers Hochformat gerechnet – von oben nach unten:
 ### 11 – Kategorien
 
 - [x] Zwei Abschnitte ueber einen Umschalter: Ausgaben und Einnahmen
-- [x] Anlegen, umbenennen, Symbol (25 Stueck zur Auswahl), Farbe, archivieren
+- [x] Anlegen, umbenennen, Symbol (33 Stueck zur Auswahl), Farbe, archivieren
+- [x] **Genug Symbole, dass keine zwei Kategorien dasselbe tragen** – auch nicht
+      gleichnamige Ausgaben und Einnahmen (Geschenke: Paket und Umschlag,
+      Sonstiges: Punkte und Punkte im Kreis). Seit 03.12.2026 dazu: Hantel,
+      Pflegeflasche, Stern, Uhr, Umschlag, Punkte im Kreis, Hammer, und der
+      Geldschein steht jetzt auch zur Auswahl
 - [x] Monatsbudget pro Ausgabenkategorie
 - [x] Archivierte ueber einen Schalter sichtbar und wiederherstellbar;
       archivierte verschwinden aus dem Erfassen-Formular, ihre Buchungen
