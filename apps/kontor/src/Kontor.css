@@ -625,11 +625,30 @@ ion-modal.k-sheet-modal {
   border-radius: 50%;
 }
 
-.k-donut-center.as-button {
+/* Rueckmeldung beim Druecken: immer ein Kreis, so gross wie das Loch im Ring.
+   Mit gewaehlter Kategorie ist der Knopf ein Rechteck (sein Inhalt ist hoeher
+   und breiter) - frueher faerbte sich genau dieses Rechteck, und beim
+   Antippen der Mitte stand ein Quadrat ueber dem Ring. Der Kreis liegt hinter
+   dem Inhalt, der Knopf selbst bleibt durchsichtig. */
+.k-donut-center.as-button::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  z-index: -1;
   transition: background-color 0.15s ease;
 }
 
-.k-donut-center.as-button:active {
+/* Loch im Ring: 154 von 390 Einheiten - bei 44 % Knopfbreite sind das 88 %. */
+.k-donut-center.as-button:not(.all)::before {
+  width: 88%;
+}
+
+.k-donut-center.as-button:active::before {
   background-color: var(--line-soft);
   transition: none;
 }
@@ -2481,6 +2500,356 @@ ion-modal.k-sheet-modal {
   width: 100%;
   height: 5.25rem;
   margin-top: 0.625rem;
+}
+
+/* ---------- Diagramme zum Antippen ---------- */
+
+/* Quer wischen gehoert der Reihe (Werte abfahren), senkrecht scrollt die
+   Seite weiter. */
+.k-bars.tippbar,
+.k-lbars.tippbar,
+.k-line-wrap {
+  touch-action: pan-y;
+  cursor: pointer;
+}
+
+/* Jede Spalte ist ganz antippbar, nicht nur ihr Balken - ein Tag mit 2 €
+   waere sonst kaum zu treffen. */
+.k-bar-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  position: relative;
+  transition: opacity 0.15s ease;
+}
+
+.k-bar-slot > .k-bar,
+.k-bar-slot > .k-bar-stub {
+  flex-grow: 0;
+  align-self: stretch;
+  position: relative;
+}
+
+/* Gewaehlt: der Balken bleibt, die anderen treten zurueck. */
+.k-bars.gewaehlt .k-bar-slot:not(.on),
+.k-lbars.gewaehlt .k-lbar-col:not(.on) {
+  opacity: 0.32;
+}
+
+.k-lbar-col {
+  flex: 1 1 0;
+  transition: opacity 0.15s ease;
+}
+
+.k-chart-hint {
+  margin-top: 0.5rem;
+  font-size: 0.68rem;
+  color: #b3ab9f;
+  text-align: center;
+}
+
+/* Verlauf nur einer Kategorie: Chips ueber die volle Kartenbreite. */
+.k-verlauf-filter {
+  margin: 0.625rem -1.125rem 0;
+  padding: 0 1.125rem 0.125rem;
+}
+
+.k-verlauf-filter .k-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.k-chip-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Was hinter einem angetippten Balken steckt. */
+.k-verlauf-detail {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.k-verlauf-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.k-verlauf-detail-t {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.k-verlauf-detail-s {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 0.125rem;
+}
+
+.k-verlauf-list {
+  margin: 0.375rem -1.125rem 0;
+}
+
+.k-verlauf-detail .k-textlink.left {
+  margin-right: 1rem;
+}
+
+/* Schmale Zeilen: Kategorien eines Monats, Notizen einer Kategorie. */
+.k-mini-rows {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.375rem;
+}
+
+.k-mini-row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  padding: 0.5625rem 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 0.8125rem;
+}
+
+.k-mini-row:last-child {
+  border-bottom: 0;
+}
+
+.k-mini-row-ic {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+}
+
+.k-mini-row-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.k-mini-row-pct {
+  font-size: 0.72rem;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.k-mini-row-val {
+  font-weight: 600;
+  flex-shrink: 0;
+  min-width: 4.25rem;
+  text-align: right;
+}
+
+.k-mini-row-chev {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--dim);
+  flex-shrink: 0;
+}
+
+/* Kategorien der Statistik: Umschalter im Kopf, Legende zum Strich. */
+.k-kat-head {
+  align-items: center;
+}
+
+.k-mini-seg-wrap .k-seg {
+  margin: 0;
+}
+
+.k-mini-seg-wrap .k-seg-item {
+  padding: 0.3125rem 0.6875rem;
+  font-size: 0.72rem;
+}
+
+.k-kat-foot {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.k-kat-legende {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.68rem;
+  color: var(--muted);
+  padding-top: 0.375rem;
+}
+
+.k-kat-legende i {
+  width: 2px;
+  height: 0.75rem;
+  border-radius: 1px;
+  background: var(--ink);
+  opacity: 0.55;
+}
+
+.k-catstat-note .exp,
+.k-catstat-note .inc {
+  font-weight: 500;
+}
+
+.k-list-empty.flush {
+  padding: 0.75rem 0 0.25rem;
+}
+
+/* Beschriftete Balken: Werte oben, Achse als eigene Zeile darunter - so
+   liegt die Durchschnittslinie genau auf der Hoehe der Balken. */
+.k-lbars-wrap .k-lbars {
+  position: relative;
+}
+
+.k-lbars-wrap.dicht .k-lbars,
+.k-lbars-wrap.dicht .k-lbars-axis {
+  gap: 0.375rem;
+}
+
+.k-lbar-val.strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.k-lbars-axis {
+  display: flex;
+  gap: 0.625rem;
+  margin-top: 0.4375rem;
+}
+
+.k-lbars-axis span {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.66rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.k-lbars-axis .strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.k-lbars-avg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1.5px dashed var(--ink);
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+.k-chart-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  margin-top: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  font-size: 0.75rem;
+  color: #6e675d;
+  line-height: 1.4;
+}
+
+.k-chart-detail strong {
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
+/* Linie zum Abfahren: Wert ueber dem Finger, Fuehrungsstrich und Punkt. */
+.k-line-wrap {
+  position: relative;
+  margin-top: 0.375rem;
+}
+
+.k-line-tiprow {
+  position: relative;
+  height: 1.375rem;
+}
+
+.k-line-tip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--r-pill);
+  background: var(--sunk);
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.k-line-tip strong {
+  color: var(--ink);
+}
+
+.k-line-hint {
+  font-size: 0.68rem;
+  color: #b3ab9f;
+}
+
+.k-line-plot {
+  position: relative;
+}
+
+.k-line-plot .k-line {
+  display: block;
+  margin-top: 0;
+}
+
+.k-line-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--ink);
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.k-line-dot {
+  position: absolute;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  border: 2px solid;
+  background: var(--surface);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.k-textlink.k-list-more {
+  margin: 0 auto;
+  padding: 0.75rem 1rem 0.875rem;
+}
+
+.k-ghost.danger {
+  color: var(--exp);
+  border-color: color-mix(in srgb, var(--exp) 35%, transparent);
+  margin-top: 0.75rem;
+}
+
+.k-catstat,
+.k-mini-row {
+  transition: background-color 0.15s ease;
+}
+
+.k-catstat:active,
+.k-mini-row:active {
+  background-color: var(--line-soft);
+  transition: none;
 }
 
 .k-top {

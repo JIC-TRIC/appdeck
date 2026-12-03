@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import EntryRow from './EntryRow'
 import { Line } from '../charts'
 import { IconPencil, IconWarn } from '../icons'
@@ -42,6 +42,7 @@ function AccountDetailInner({ ctx, account }: { ctx: KontorCtx; account: Account
   )
 
   const inPeriod = own.filter((e) => inRange(e.date, range))
+  const [alle, setAlle] = useState(false)
 
   // Einnahmen, Ausgaben und Umbuchungen dieses Kontos im Zeitraum. Hier zaehlt
   // die Kontosicht: was vom Konto abfliesst, ist Abfluss - unabhaengig davon,
@@ -188,7 +189,7 @@ function AccountDetailInner({ ctx, account }: { ctx: KontorCtx; account: Account
           <div className="k-list-empty">Keine Buchungen in diesem Zeitraum.</div>
         ) : (
           <div className="k-list">
-            {inPeriod.slice(0, 40).map((e) => (
+            {(alle ? inPeriod : inPeriod.slice(0, 40)).map((e) => (
               <EntryRow
                 key={e.id}
                 entry={e}
@@ -203,6 +204,13 @@ function AccountDetailInner({ ctx, account }: { ctx: KontorCtx; account: Account
             ))}
           </div>
         )}
+        {/* Frueher brach die Liste nach 40 Buchungen still ab - im Jahr oder
+            "Gesamt" fehlte dann der Rest, ohne dass man es merkte. */}
+        {inPeriod.length > 40 ? (
+          <button type="button" className="k-textlink k-list-more" onClick={() => setAlle((a) => !a)}>
+            {alle ? 'Weniger zeigen' : `Alle ${inPeriod.length} Buchungen zeigen`}
+          </button>
+        ) : null}
       </div>
 
       <div className="k-stack">

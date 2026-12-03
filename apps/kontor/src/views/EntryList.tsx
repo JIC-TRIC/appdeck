@@ -22,12 +22,13 @@ const FILTERS: { id: Filter; label: string; leer: string }[] = [
   { id: 'transfer', label: 'Umbuchungen', leer: 'Keine Umbuchungen' },
 ]
 
-function EntryList({ ctx }: ViewProps) {
+function EntryList({ ctx, view }: ViewProps) {
   const { entries, accById, catById, settings, period, back, push, firstKey, removeEntry } = ctx
-  const [query, setQuery] = useState('')
+  // Aus "Wofür genau" in der Statistik kommt die Liste mit fertiger Suche.
+  const [query, setQuery] = useState(view.query ?? '')
   // Die Suche liegt hinter der Lupe: meist schaut man nur durch, und das
   // Feld kostete dafuer jedes Mal eine Zeile.
-  const [suche, setSuche] = useState(false)
+  const [suche, setSuche] = useState(!!view.query)
   const [filter, setFilter] = useState<Filter>('all')
   const needle = query.trim().toLowerCase()
   const searching = needle.length > 0
@@ -115,7 +116,8 @@ function EntryList({ ctx }: ViewProps) {
             enterKeyHint="search"
             value={query}
             aria-label="Buchungen durchsuchen"
-            autoFocus
+            // Mit fertiger Suche will man die Treffer sehen, nicht die Tastatur.
+            autoFocus={!view.query}
             onChange={(e) => setQuery(e.target.value)}
           />
           <button type="button" className="k-search-clear" onClick={zu} aria-label="Suche schließen">

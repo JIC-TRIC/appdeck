@@ -3,7 +3,7 @@ import { Glyph, IconClose, ICON_KEYS } from '../icons'
 import { Label, Segmented, Toggle } from '../ui'
 import { CATEGORY_COLORS } from '../data'
 import { centToText, textToCent } from '../util'
-import { addCategory, archiveCategory, updateCategory } from '../kontorStore'
+import { addCategory, archiveCategory, deleteCategory, restoreCategory, updateCategory } from '../kontorStore'
 import type { CategoryKind, ViewProps } from '../types'
 import { entwurfAendern, entwurfKey, entwurfLesen, entwurfLoeschen, entwurfSchreiben } from '../entwurf'
 
@@ -21,8 +21,9 @@ const KINDS: { id: CategoryKind; label: string }[] = [
 ]
 
 function CategoryForm({ ctx, view }: ViewProps) {
-  const { categories, back, refresh } = ctx
+  const { categories, entries, back, refresh, notify } = ctx
   const existing = view.categoryId ? categories.find((c) => c.id === view.categoryId) ?? null : null
+  const benutzt = existing ? entries.filter((e) => e.categoryId === existing.id).length : 0
 
   const draftKey = entwurfKey(view)
   const [draft] = useState(() => entwurfLesen<CategoryDraft>(draftKey))
@@ -42,6 +43,16 @@ function CategoryForm({ ctx, view }: ViewProps) {
   const abbrechen = () => {
     entwurfLoeschen(draftKey)
     back()
+  }
+
+  // Ohne Rueckfrage, aber mit "Rueckgaengig" in der Meldung - wie beim
+  // Loeschen einer Buchung.
+  const loeschen = () => {
+    if (!existing || !deleteCategory(existing.id)) return
+    entwurfLoeschen(draftKey)
+    refresh()
+    back()
+    notify(`Gelöscht: ${existing.name}`, () => restoreCategory(existing))
   }
 
   const save = () => {
@@ -148,6 +159,11 @@ function CategoryForm({ ctx, view }: ViewProps) {
           <div className="k-row-card">
             <div className="grow">
               <div className="k-row-title">Archiviert</div>
+              <div className="k-row-hint">
+                {benutzt
+                  ? `Aus dem Erfassen ausblenden – die ${benutzt} ${benutzt === 1 ? 'Buchung bleibt' : 'Buchungen bleiben'}.`
+                  : 'Aus dem Erfassen ausblenden.'}
+              </div>
             </div>
             <Toggle
               on={!!existing.archived}
@@ -158,6 +174,14 @@ function CategoryForm({ ctx, view }: ViewProps) {
               }}
             />
           </div>
+        ) : null}
+
+        {/* Loeschen nur ohne Buchungen - sonst haengen sie an einer Kategorie,
+            die es nicht mehr gibt. Mit Buchungen bleibt das Archivieren. */}
+        {existing && !benutzt ? (
+          <button type="button" className="k-ghost danger" onClick={loeschen}>
+            Kategorie löschen
+          </button>
         ) : null}
       </div>
 

@@ -3,9 +3,12 @@
 
 import { COLOR_OTHER, COLOR_TRANSFER, ID_OTHER, ID_TRANSFER, NOTE_ANFANGSSALDO } from './data'
 import {
+  MONTHS,
   MONTHS_SHORT,
+  WEEKDAYS,
   addDays,
   dateKey,
+  formatDate,
   inRange,
   parseKey,
   periodRange,
@@ -166,6 +169,9 @@ export interface SeriesPoint {
 // Balkenreihe passend zum Zeitraum: Monat und Woche pro Tag, Jahr und Gesamt
 // pro Monat. Ein Tag hat genau einen Balken. Vor der ersten Buchung gibt es
 // keine Balken, leere Monate davor wuerden den Durchschnitt druecken.
+//
+// Mit "bucket" zaehlt nur eine Kategorie (oder das Umbuchungs-Segment) - so
+// zeigt der Verlauf in der Statistik auf Wunsch nur "Essen gehen".
 export function seriesForPeriod({
   entries,
   kind,
@@ -173,6 +179,7 @@ export function seriesForPeriod({
   accById,
   countBoundary,
   firstKey,
+  bucket = null,
 }: {
   entries: Entry[]
   kind: PeriodKind
@@ -180,6 +187,7 @@ export function seriesForPeriod({
   accById: AccById
   countBoundary: boolean
   firstKey: string | null
+  bucket?: string | null
 }) {
   const perMonth = kind === 'year' || kind === 'all'
   const map = new Map<string, Omit<SeriesPoint, 'key'>>()
@@ -194,7 +202,7 @@ export function seriesForPeriod({
     while (cur <= end) {
       map.set(`${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}`, {
         label: MONTHS_SHORT[cur.getMonth()],
-        full: `${MONTHS_SHORT[cur.getMonth()]} ${cur.getFullYear()}`,
+        full: `${MONTHS[cur.getMonth()]} ${cur.getFullYear()}`,
         exp: 0,
         inc: 0,
       })
@@ -203,68 +211,276 @@ export function seriesForPeriod({
   } else {
     let key = from
     while (key <= to) {
-      map.set(key, { label: String(parseKey(key).getDate()), full: key, exp: 0, inc: 0 })
+      const d = parseKey(key)
+      map.set(key, {
+        label: String(d.getDate()),
+        full: `${WEEKDAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS[d.getMonth()]}`,
+        exp: 0,
+        inc: 0,
+      })
       key = addDays(key, 1)
     }
   }
 
   for (const e of entries) {
     if (!inRange(e.date, range)) continue
-    const slot = perMonth ? e.date.slice(0, 7) : e.date
-    const bucket = map.get(slot)
-    if (!bucket) continue
+    const slot = map.get(perMonth ? e.date.slice(0, 7) : e.date)
+    if (!slot) continue
     const f = entryFlow(e, accById, countBoundary)
-    bucket.exp += f.exp
-    bucket.inc += f.inc
+    if (bucket !== null && f.bucket !== bucket) continue
+    slot.exp += f.exp
+    slot.inc += f.inc
   }
 
   const points: SeriesPoint[] = [...map.entries()].map(([key, v]) => ({ key, ...v }))
   return { points, perMonth }
 }
 
-// Die letzten n Zeitraeume derselben Art - fuer den Verlauf im Kategoriedetail.
-export function categoryHistory({
-  entries,
-  categoryId,
+// ---------- Zeitfenster ----------
+
+// Ein Zeitraum in einer Reihe gleichartiger Zeitraeume (Verlauf einer
+// Kategorie): wo er liegt, wie er heisst, ob er gewaehlt ist.
+export interface Slot {
+  /** Erster Tag - zugleich der Anker, um diesen Zeitraum aufzurufen. */
+  key: string
+  from: string
+  to: string
+  label: string
+  full: string
+  selected: boolean
+  /** Enthaelt heute: laeuft noch. */
+  current: boolean
+}
+
+const FENSTER: Record<Exclude<PeriodKind, 'all'>, number> = { day: 14, week: 12, month: 12, year: 6 }
+
+function slotOf(kind: Exclude<PeriodKind, 'all'>, anchor: string, weekStart: number) {
+  const r = periodRange(kind, anchor, weekStart)
+  const d = parseKey(r.from as string)
+  const label =
+    kind === 'day'
+      ? `${d.getDate()}.`
+      : kind === 'week'
+        ? `${d.getDate()}.${d.getMonth() + 1}.`
+        : kind === 'year'
+          ? String(d.getFullYear())
+          : MONTHS_SHORT[d.getMonth()]
+  const full =
+    kind === 'day'
+      ? `${WEEKDAYS[d.getDay()]}, ${formatDate(r.from as string)}`
+      : kind === 'week'
+        ? `${r.sub} · ${r.label}`
+        : kind === 'year'
+          ? String(d.getFullYear())
+          : `${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+  return { key: r.from as string, from: r.from as string, to: r.to as string, label, full }
+}
+
+// Gleichartige Zeitraeume rund um den gewaehlten - fuer den Verlauf im
+// Kategoriedetail. Das Fenster endet beim laufenden Zeitraum, auch wenn ein
+// frueherer gewaehlt ist: wer im September steht, sieht trotzdem, was im
+// Oktober und November dafuer draufging. Es beginnt nie vor der ersten
+// Buchung - davor war nichts erfasst, nicht nichts ausgegeben. Liegt der
+// gewaehlte Zeitraum weiter zurueck, als das Fenster reicht, rutscht es mit.
+// "Gesamt" laeuft in Monaten.
+export function periodWindow({
   kind,
   anchor,
   weekStart,
-  count = 6,
-  accById,
-  countBoundary,
+  firstKey,
 }: {
-  entries: Entry[]
-  categoryId: string
   kind: PeriodKind
   anchor: string
   weekStart: number
-  count?: number
-  accById: AccById
-  countBoundary: boolean
-}) {
-  const out: { label: string; value: number }[] = []
-  let cursor = anchor
-  for (let i = 0; i < count; i += 1) {
-    const range = periodRange(kind === 'all' ? 'month' : kind, cursor, weekStart)
-    let value = 0
-    for (const e of entries) {
-      if (!inRange(e.date, range)) continue
-      const f = entryFlow(e, accById, countBoundary)
-      if (f.bucket !== categoryId) continue
-      value += f.exp + f.inc
-    }
-    out.unshift({ label: shortLabel(kind, range), value })
-    cursor = shiftPeriod(kind === 'all' ? 'month' : kind, cursor, -1, weekStart)
+  firstKey: string | null
+}): Slot[] {
+  const k = kind === 'all' ? 'month' : kind
+  const max = FENSTER[k]
+  const today = todayKey()
+  const gewaehlt = slotOf(k, kind === 'all' ? today : anchor, weekStart).key
+  const heute = slotOf(k, today, weekStart).key
+  const erster = firstKey ? slotOf(k, firstKey, weekStart).key : gewaehlt
+
+  let ende = gewaehlt > heute ? gewaehlt : heute
+  let start = shiftPeriod(k, ende, -(max - 1), weekStart)
+  start = slotOf(k, start, weekStart).key
+  if (erster > start) start = erster
+  if (gewaehlt < start) {
+    start = gewaehlt
+    const spaetestens = slotOf(k, shiftPeriod(k, start, max - 1, weekStart), weekStart).key
+    if (spaetestens < ende) ende = spaetestens
+  }
+
+  const out: Slot[] = []
+  let key = start
+  for (let i = 0; i < 60 && key <= ende; i += 1) {
+    const s = slotOf(k, key, weekStart)
+    out.push({ ...s, selected: s.key === gewaehlt, current: today >= s.from && today <= s.to })
+    key = slotOf(k, shiftPeriod(k, key, 1, weekStart), weekStart).key
+  }
+  if (!out.length) {
+    const s = slotOf(k, gewaehlt, weekStart)
+    out.push({ ...s, selected: true, current: today >= s.from && today <= s.to })
   }
   return out
 }
 
-function shortLabel(kind: PeriodKind, range: RangeLike) {
-  const d = parseKey(range.from ?? todayKey())
-  if (kind === 'day') return String(d.getDate())
-  if (kind === 'week') return `${d.getDate()}.${d.getMonth() + 1}.`
-  if (kind === 'year') return String(d.getFullYear())
-  return MONTHS_SHORT[d.getMonth()]
+// Was eine Kategorie (oder ein Sammel-Segment wie "Umbuchung") in jedem
+// Zeitraum des Fensters ausmacht.
+export function categoryTimeline({
+  entries,
+  bucket,
+  flowKind,
+  kind,
+  anchor,
+  weekStart,
+  firstKey,
+  accById,
+  countBoundary,
+}: {
+  entries: Entry[]
+  bucket: string
+  flowKind: CategoryKind
+  kind: PeriodKind
+  anchor: string
+  weekStart: number
+  firstKey: string | null
+  accById: AccById
+  countBoundary: boolean
+}) {
+  const slots = periodWindow({ kind, anchor, weekStart, firstKey })
+  const werte = slots.map(() => 0)
+  for (const e of entries) {
+    const i = slots.findIndex((s) => e.date >= s.from && e.date <= s.to)
+    if (i < 0) continue
+    const f = entryFlow(e, accById, countBoundary)
+    if (f.bucket !== bucket) continue
+    werte[i] += flowKind === 'expense' ? f.exp : f.inc
+  }
+  return slots.map((s, i) => ({ ...s, value: werte[i] }))
+}
+
+// Durchschnitt ueber die Zeitraeume, die ganz erfasst sind: abgeschlossen und
+// erst nach der ersten Buchung begonnen. Ein halber erster Monat oder der
+// laufende wuerden ihn nach unten ziehen. Gibt es keinen solchen, zaehlen alle
+// bis heute - besser ein vorlaeufiger Wert als keiner.
+export function timelineAverage(points: (Slot & { value: number })[], firstKey: string | null) {
+  const today = todayKey()
+  const ganz = points.filter((p) => p.to < today && (!firstKey || p.from >= firstKey))
+  const basis = ganz.length ? ganz : points.filter((p) => p.from <= today)
+  if (!basis.length) return null
+  return {
+    avg: Math.round(basis.reduce((s, p) => s + p.value, 0) / basis.length),
+    count: basis.length,
+    vorlaeufig: !ganz.length,
+  }
+}
+
+// Was in einer Kategorie "sonst" ausgegeben wird: Durchschnitt der
+// vorangegangenen Zeitraeume gleicher Art, nur ganz erfasste (siehe oben).
+// Fuer den Vergleich in der Statistik ("+40 % ggü. sonst"). Null, wenn es
+// keinen solchen Zeitraum gibt - dann gibt es nichts zu vergleichen.
+export function usualByBucket({
+  entries,
+  kind,
+  anchor,
+  weekStart,
+  firstKey,
+  accById,
+  countBoundary,
+  flowKind,
+  count = 3,
+}: {
+  entries: Entry[]
+  kind: PeriodKind
+  anchor: string
+  weekStart: number
+  firstKey: string | null
+  accById: AccById
+  countBoundary: boolean
+  flowKind: CategoryKind
+  count?: number
+}) {
+  if (kind === 'all' || kind === 'day') return null
+  const ranges: { from: string; to: string }[] = []
+  let cursor = anchor
+  for (let i = 0; i < 24 && ranges.length < count; i += 1) {
+    cursor = shiftPeriod(kind, cursor, -1, weekStart)
+    const r = periodRange(kind, cursor, weekStart)
+    if (firstKey && (r.from as string) < firstKey) break
+    if (!firstKey) break
+    ranges.push({ from: r.from as string, to: r.to as string })
+  }
+  if (!ranges.length) return null
+  const sums = new Map<string, number>()
+  for (const e of entries) {
+    if (!ranges.some((r) => e.date >= r.from && e.date <= r.to)) continue
+    const f = entryFlow(e, accById, countBoundary)
+    const v = flowKind === 'expense' ? f.exp : f.inc
+    if (!v || !f.bucket) continue
+    sums.set(f.bucket, (sums.get(f.bucket) ?? 0) + v)
+  }
+  const avg = new Map<string, number>()
+  for (const [id, v] of sums) avg.set(id, Math.round(v / ranges.length))
+  return { avg, periods: ranges.length }
+}
+
+// ---------- Notizen ----------
+
+export interface NoteGroup {
+  key: string
+  /** Die haeufigste Schreibweise - so, wie man sie selbst tippt. */
+  label: string
+  value: number
+  count: number
+  /** Kategorie, in der die Notiz am oefteten steht. */
+  bucket: string | null
+}
+
+// Wofuer genau: Buchungen mit gleicher Notiz zusammengefasst. Gleich heisst:
+// dieselben Woerter, egal in welcher Reihenfolge und Schreibung - "Döner
+// Bizim", "Bizim Döner" und "bizim döner" sind ein Laden. Ohne Notiz faellt
+// eine Buchung heraus; ihre Kategorie sagt dann schon alles, was es gibt.
+export function noteGroups({
+  entries,
+  range,
+  flowKind,
+  accById,
+  countBoundary,
+  bucket = null,
+}: {
+  entries: Entry[]
+  range: RangeLike
+  flowKind: CategoryKind
+  accById: AccById
+  countBoundary: boolean
+  bucket?: string | null
+}): NoteGroup[] {
+  const groups = new Map<string, { value: number; count: number; namen: Map<string, number>; kats: Map<string, number> }>()
+  for (const e of entries) {
+    if (!inRange(e.date, range)) continue
+    const note = e.note?.trim()
+    if (!note) continue
+    const f = entryFlow(e, accById, countBoundary)
+    const v = flowKind === 'expense' ? f.exp : f.inc
+    if (!v || !f.bucket) continue
+    if (bucket !== null && f.bucket !== bucket) continue
+    const key = noteKey(note)
+    const g = groups.get(key) ?? { value: 0, count: 0, namen: new Map(), kats: new Map() }
+    g.value += v
+    g.count += 1
+    g.namen.set(note, (g.namen.get(note) ?? 0) + 1)
+    g.kats.set(f.bucket, (g.kats.get(f.bucket) ?? 0) + 1)
+    groups.set(key, g)
+  }
+  const meiste = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+  return [...groups.entries()]
+    .map(([key, g]) => ({ key, label: meiste(g.namen) ?? key, value: g.value, count: g.count, bucket: meiste(g.kats) }))
+    .sort((a, b) => b.value - a.value || b.count - a.count)
+}
+
+export function noteKey(note: string) {
+  return [...new Set(note.toLowerCase().split(/\s+/).filter(Boolean))].sort().join(' ')
 }
 
 // Tage im Zeitraum ohne einzige Ausgabe - aber nur bis heute, sonst zaehlt der
@@ -403,6 +619,9 @@ export function weekdayProfile(
     label: TAGE_KURZ[wd],
     value: median(tage[wd]),
     days: tage[wd].length,
+    /** An wie vielen dieser Tage ueberhaupt etwas ausgegeben wurde. */
+    spendDays: tage[wd].filter((v) => v > 0).length,
+    sum: tage[wd].reduce((s, v) => s + v, 0),
   }))
 }
 

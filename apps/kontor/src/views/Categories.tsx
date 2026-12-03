@@ -76,9 +76,10 @@ function Categories({ ctx }: ViewProps) {
         <button type="button" className="k-dashed" onClick={() => push({ name: 'categoryForm', kind })}>
           <IconPlus /> Kategorie anlegen
         </button>
-        {/* Nach einer geaenderten Voreinstellung kommt die neue Liste so auch
-            in einen Bestand, ohne dass man Daten loeschen muss. */}
-        {fehlend > 0 ? (
+        {/* Nur noch, wenn die Liste leer ist: wer seine Kategorien selbst
+            zugeschnitten hat, bekam hier sonst dauerhaft angeboten, alles
+            wieder anzulegen, was er gerade abgeschafft hatte. */}
+        {fehlend > 0 && list.every((c) => c.archived) ? (
           <button
             type="button"
             className="k-ghost"

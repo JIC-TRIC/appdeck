@@ -155,10 +155,27 @@ export function updateCategory(id: string, patch: Partial<Category>) {
   )
 }
 
-// Kategorien werden nie geloescht, nur archiviert - sonst haengen alte
-// Buchungen an einer ID, die es nicht mehr gibt.
+// Kategorien mit Buchungen werden nie geloescht, nur archiviert - sonst haengen
+// alte Buchungen an einer ID, die es nicht mehr gibt.
 export function archiveCategory(id: string, archived = true) {
   updateCategory(id, { archived })
+}
+
+// Fuer "Rueckgaengig": die geloeschte Kategorie unveraendert zuruecklegen.
+export function restoreCategory(cat: Category) {
+  const list = getCategories()
+  if (list.some((c) => c.id === cat.id)) return
+  writeList(KEY_CATEGORIES, [...list, cat])
+}
+
+// Loeschen nur, solange keine Buchung daran haengt. Gibt zurueck, ob es ging.
+export function deleteCategory(id: string) {
+  if (getEntries().some((e) => e.categoryId === id)) return false
+  writeList(
+    KEY_CATEGORIES,
+    getCategories().filter((c) => c.id !== id),
+  )
+  return true
 }
 
 // ---------- Konten ----------

@@ -114,6 +114,8 @@ export interface View {
   accountId?: string
   /** Kategorie-Formular aus dem Buchungsformular heraus: dessen Entwurf. */
   entwurf?: string
+  /** Buchungsliste mit vorbelegter Suche (aus "Wofür genau" der Statistik). */
+  query?: string
 }
 
 export interface KontorCtx {

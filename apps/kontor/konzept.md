@@ -348,6 +348,10 @@ Hauptansicht
       so bleiben Hervorheben und Oeffnen zwei verschiedene Gesten. Ein
       sichtbarer Knopf **„Details ›"** sagt, dass es weitergeht; vorher musste
       man das wissen
+  - [x] **Die Rueckmeldung beim Druecken ist immer ein Kreis** so gross wie
+        das Loch im Ring (03.12.2026). Mit gewaehlter Kategorie ist der Knopf
+        ein Rechteck – vorher faerbte sich genau das, und beim Antippen stand
+        ein Quadrat ueber dem Ring
 - [x] Zwei flache Knoepfe mit abgerundeten Ecken: **−** Ausgabe, **+**
       Einnahme. Rechtecke statt Kreise, damit unten weniger Hoehe draufgeht.
       Beide mit farbigem Rand – gefuellt war Ausgabe zu laut
@@ -446,11 +450,33 @@ fuers Hochformat gerechnet – von oben nach unten:
 
 ### 7 – Kategorie-Detail
 
-- [x] Kopf: Icon, Name, Summe und Anteil im Zeitraum
-- [x] Verlauf der letzten 6 Zeitraeume als Balken
+- [x] Kopf: Icon, Name, Summe und Anteil im Zeitraum. **Frisch aus den
+      Buchungen gerechnet**, nicht aus dem Segment, mit dem man hereinkam –
+      sonst stimmte der Kopf nach dem Bearbeiten einer Buchung aus der Liste
+      darunter nicht mehr (03.12.2026)
+- [x] **Zeitraum-Zeile wie in der Statistik**: blaettern, ohne zurueck zu
+      muessen. Ein Sammelposten „Sonstiges" gilt nur fuer seinen Zeitraum und
+      hat sie nicht
+- [x] **Verlauf bis heute**, nicht nur zurueck: wer im September steht, sieht
+      auch Oktober bis Dezember. Hoechstens 12 Monate (12 Wochen, 14 Tage,
+      6 Jahre), nie vor der ersten Buchung – Juni bis August mit 0 € hiessen
+      nicht „nichts ausgegeben", sondern „nichts erfasst". Liegt der gewaehlte
+      Zeitraum weiter zurueck, rutscht das Fenster mit. Bis 03.12.2026 waren
+      es die letzten 6 Zeitraeume bis zum gewaehlten
+  - [x] Der gewaehlte Zeitraum ist farbig, **antippen wechselt dorthin**
+        (Wischen zeigt unterwegs die Werte). In „Gesamt" fuehrt der Balken in
+        den Monat
+  - [x] Durchschnitt als gestrichelte Linie, nur ueber **ganz erfasste**
+        Zeitraeume: abgeschlossen und erst nach der ersten Buchung begonnen.
+        Der halbe erste Monat und der laufende drueckten ihn sonst
 - [x] Budget-Fortschritt, wenn ein Monatsbudget gesetzt und der Zeitraum ein
       Monat ist (in anderen Zeitraeumen waere der Vergleich schief)
-- [x] Kennzahlen: Ø pro Zeitraum, groesste Buchung, Anzahl
+- [x] Kennzahlen: Anzahl, Ø pro Buchung, groesste Buchung (der Ø pro Zeitraum
+      steht jetzt am Verlauf)
+- [x] **Wofuer genau** innerhalb der Kategorie: gleiche Notizen
+      zusammengezaehlt („Bizim Döner 4×"), antippen sucht sie in der
+      Buchungsliste. Nur, wenn sich etwas wiederholt – lauter Einzelstuecke
+      waeren nur die Liste darunter noch einmal
 - [x] Alle Buchungen dieser Kategorie im Zeitraum
 - [x] Sonderfaelle „Sonstiges" und „Umbuchung" erklaeren sich im Kopf
 
@@ -477,8 +503,10 @@ fuers Hochformat gerechnet – von oben nach unten:
 - [x] Einnahmen / Ausgaben / Umbuchungen dieses Kontos im Zeitraum
       (Kontosicht: was abfliesst, ist Abfluss – unabhaengig davon, wie die
       Gesamtstatistik eine Umbuchung bewertet)
-- [x] Saldoverlauf als Linie, rueckwaerts vom heutigen Stand gerechnet
-- [x] Buchungen nur dieses Kontos
+- [x] Saldoverlauf als Linie, rueckwaerts vom heutigen Stand gerechnet;
+      mit dem Finger abfahren zeigt Datum und Stand
+- [x] Buchungen nur dieses Kontos. Ab 40 Stueck mit „Alle … zeigen" – vorher
+      brach die Liste dort still ab
 - [x] Archivieren und wiederherstellen; Konten werden nie geloescht
 - [x] Hinweis bei Abweichung zwischen Saldo und Buchungssumme
 - [ ] Umbuchung direkt aus dem Kontodetail starten (geht heute ueber Konten
@@ -505,16 +533,39 @@ fuers Hochformat gerechnet – von oben nach unten:
         knapp ueber dem zweithoechsten; der Ausreisser ragt mit Bruchkante
         hinaus und traegt seinen Wert. Sonst waeren alle anderen Tage Striche
   - [x] **Durchschnitt** als gestrichelte Linie mit Wert
+  - [x] **Balken antippen zeigt, was dahinter steckt** (03.12.2026): an
+        einem Tag die Buchungen selbst, in einem Monat (Jahr, Gesamt) die
+        Kategorien und „November ansehen". Wischen ueber die Reihe faehrt sie
+        ab, nochmal auf den gewaehlten tippen hebt die Wahl auf. Getroffen
+        wird die ganze Spalte, nicht nur der Balken
+  - [x] **Nur eine Kategorie**: Chips ueber dem Verlauf („Alle", dann die
+        Kategorien des Zeitraums nach Betrag). Die Balken nehmen ihre Farbe
+        an, Spitze und Durchschnitt gelten nur fuer sie
 - [x] **Sparquote** `(Einnahmen − Ausgaben) / Einnahmen`
 - [x] **Kategorien** mit Betrag, Anteil als Balken und – im Monat – Budget als
       Strich darauf und „112 % vom Budget" darunter (ueber 100 % in Koralle).
-      Die groessten fuenf, „Alle 11 Kategorien" klappt den Rest auf; antippbar
+      Die groessten sechs, „Alle 15 Kategorien" klappt den Rest auf; antippbar
+  - [x] **Ausgaben oder Einnahmen** ueber einen Umschalter im Kopf
+  - [x] **Vergleich mit sonst**: der Strich auf dem Balken ist der Schnitt der
+        letzten (bis zu drei) ganz erfassten Zeitraeume, darunter
+        „+40 % ggü. sonst". Mehr ausgeben ist Koralle, weniger gruen; bei
+        Einnahmen umgekehrt. Solange der Zeitraum laeuft, steht nur
+        „sonst Ø 120 €" – am 3. Dezember waere sonst jede Kategorie „−90 %".
+        Im Tag und in „Gesamt" gibt es keinen Vergleich
+- [x] **Wofuer genau**: Buchungen mit gleicher Notiz zusammengezaehlt.
+      Gleich heisst dieselben Woerter, egal in welcher Reihenfolge und
+      Schreibung („Döner Bizim" = „bizim döner"). Sortiert nach Betrag (die
+      grossen Posten) oder Anzahl (was sich laeppert); antippen oeffnet die
+      Buchungsliste mit dieser Suche
 - [ ] ~~Vergleich zum Vorzeitraum~~ – entfernt, brachte keinen Erkenntniswert
 - [ ] ~~Groesste Einzelbuchung~~ – entfernt, es ist fast immer die Miete
 - [x] Wochentags-Auswertung – „typischer Tag“ als Median je Wochentag, damit die
-      Miete nicht den Dienstag zum teuersten Tag macht; ab Zeitraum Monat
+      Miete nicht den Dienstag zum teuersten Tag macht; ab Zeitraum Monat.
+      Antippen zeigt den Wert, an wie vielen dieser Tage ueberhaupt etwas
+      ausgegeben wurde und die Summe
 - [x] Vermoegensverlauf ueber alle Konten (auch ausserhalb der Gesamtbalance);
-      Anfangssalden zaehlen nicht als Zuwachs, Korrekturen schon
+      Anfangssalden zaehlen nicht als Zuwachs, Korrekturen schon. Mit dem
+      Finger abfahren zeigt Datum und Stand
 - [x] **Gezaehlt wird erst ab der ersten Buchung.** Wer im August anfaengt,
       hat Januar bis Juli nichts erfasst, nicht nichts ausgegeben: Ø pro Tag,
       Hochrechnung, Tage ohne Ausgaben, Balken, Wochentage und Vermoegen
@@ -534,6 +585,9 @@ fuers Hochformat gerechnet – von oben nach unten:
 - [x] Archivierte ueber einen Schalter sichtbar und wiederherstellbar;
       archivierte verschwinden aus dem Erfassen-Formular, ihre Buchungen
       bleiben erhalten
+- [x] **Loeschen, solange keine Buchung daran haengt** (03.12.2026), mit
+      „Rueckgaengig" in der Meldung. Mit Buchungen bleibt das Archivieren –
+      sonst hingen sie an einer Kategorie, die es nicht mehr gibt
 - [ ] Reihenfolge per Drag aendern (im Erfassen-Formular sortiert inzwischen der
       Gebrauch der letzten 90 Tage)
 
@@ -631,9 +685,10 @@ von beiden.
       lauter ist als das andere
 - [x] **Fehlende Standardkategorien nachtragen**: ein Knopf unter der
       Kategorienliste legt an, was in der Voreinstellung steht und im Bestand
-      fehlt – verglichen ueber den Namen, Vorhandenes bleibt unberuehrt. So
-      kommt eine geaenderte Voreinstellung in einen Bestand, ohne ihn zu
-      loeschen
+      fehlt – verglichen ueber den Namen, Vorhandenes bleibt unberuehrt.
+      **Nur noch, wenn die Liste leer ist** (03.12.2026): wer seine
+      Kategorien selbst zugeschnitten hat, bekam sonst dauerhaft angeboten,
+      alles wieder anzulegen, was er gerade abgeschafft hatte
 
 ---
 

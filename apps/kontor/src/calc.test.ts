@@ -2,12 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   breakdown,
   byUsage,
+  categoryTimeline,
   categoryUsage,
   entryFlow,
+  noteGroups,
+  noteKey,
+  periodWindow,
   projection,
   seriesForPeriod,
   spendFreeDays,
+  timelineAverage,
   totalsInRange,
+  usualByBucket,
   wealthSeries,
   weekdayProfile,
 } from './calc'
@@ -249,5 +255,106 @@ describe('Auswertungen über den Monat September 2026', () => {
     const profil = weekdayProfile(entries, jahr, accById, false, '2026-06-01', 1)!
     // Januar bis Mai zaehlen nicht als "nichts ausgegeben"
     expect(profil.find((t) => t.label === 'Sa')!.days).toBe(17)
+  })
+})
+
+describe('Verlauf einer Kategorie und Vergleich mit sonst', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 3, 12)) // Donnerstag, 3.12.2026
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  // Erste Buchung am 18.8. - August ist nur halb erfasst.
+  const entries = [
+    entry({ type: 'expense', amountCent: 1000, date: '2026-08-18', categoryId: 'essen' }),
+    entry({ type: 'expense', amountCent: 6000, date: '2026-09-10', categoryId: 'essen' }),
+    entry({ type: 'expense', amountCent: 3000, date: '2026-10-10', categoryId: 'essen' }),
+    entry({ type: 'expense', amountCent: 9000, date: '2026-11-10', categoryId: 'essen' }),
+    entry({ type: 'expense', amountCent: 500, date: '2026-12-02', categoryId: 'essen' }),
+    entry({ type: 'expense', amountCent: 4000, date: '2026-11-12', categoryId: 'kleidung' }),
+  ]
+
+  it('reicht vom gewählten Monat bis heute – September zeigt auch Oktober bis Dezember', () => {
+    const t = categoryTimeline({
+      entries, bucket: 'essen', flowKind: 'expense', kind: 'month', anchor: '2026-09-15',
+      weekStart: 1, firstKey: '2026-08-18', accById, countBoundary: false,
+    })
+    expect(t.map((s) => s.label)).toEqual(['Aug', 'Sep', 'Okt', 'Nov', 'Dez'])
+    expect(t.map((s) => s.value)).toEqual([1000, 6000, 3000, 9000, 500])
+    expect(t.find((s) => s.selected)?.key).toBe('2026-09-01')
+    expect(t.find((s) => s.current)?.key).toBe('2026-12-01')
+  })
+
+  it('beginnt nicht vor der ersten Buchung und rutscht mit, wenn der gewählte weiter zurückliegt', () => {
+    const fenster = periodWindow({ kind: 'month', anchor: '2024-03-10', weekStart: 1, firstKey: '2024-01-05' })
+    expect(fenster[0].key).toBe('2024-03-01')
+    expect(fenster).toHaveLength(12)
+    expect(fenster[fenster.length - 1].key).toBe('2025-02-01')
+    expect(fenster[0].selected).toBe(true)
+    // Ohne Buchungen davor: nur zwölf Monate bis heute
+    const kurz = periodWindow({ kind: 'month', anchor: '2026-12-01', weekStart: 1, firstKey: '2020-01-01' })
+    expect(kurz.map((s) => s.key)[0]).toBe('2026-01-01')
+    expect(kurz).toHaveLength(12)
+  })
+
+  it('Durchschnitt nur über ganz erfasste Monate: ohne den halben August und den laufenden Dezember', () => {
+    const t = categoryTimeline({
+      entries, bucket: 'essen', flowKind: 'expense', kind: 'month', anchor: '2026-11-15',
+      weekStart: 1, firstKey: '2026-08-18', accById, countBoundary: false,
+    })
+    expect(timelineAverage(t, '2026-08-18')).toEqual({ avg: 6000, count: 3, vorlaeufig: false })
+  })
+
+  it('"sonst": Schnitt der letzten ganz erfassten Monate je Kategorie', () => {
+    const s = usualByBucket({
+      entries, kind: 'month', anchor: '2026-12-03', weekStart: 1, firstKey: '2026-08-18',
+      accById, countBoundary: false, flowKind: 'expense',
+    })!
+    expect(s.periods).toBe(3)
+    expect(s.avg.get('essen')).toBe(6000)
+    expect(s.avg.get('kleidung')).toBe(1333)
+    // Im ersten ganzen Monat gibt es noch keinen Vergleich
+    expect(usualByBucket({
+      entries, kind: 'month', anchor: '2026-09-15', weekStart: 1, firstKey: '2026-08-18',
+      accById, countBoundary: false, flowKind: 'expense',
+    })).toBeNull()
+  })
+
+  it('Verlauf nur einer Kategorie', () => {
+    const r = seriesForPeriod({
+      entries, kind: 'month', range: periodRange('month', '2026-11-15'), accById,
+      countBoundary: false, firstKey: '2026-08-18', bucket: 'kleidung',
+    })
+    expect(r.points.reduce((s, p) => s + p.exp, 0)).toBe(4000)
+    expect(r.points.find((p) => p.key === '2026-11-10')?.exp).toBe(0)
+  })
+})
+
+describe('Wofür genau – Notizen zusammengefasst', () => {
+  const entries = [
+    entry({ type: 'expense', amountCent: 800, date: '2026-11-01', categoryId: 'essen', note: 'Döner Bizim' }),
+    entry({ type: 'expense', amountCent: 800, date: '2026-11-02', categoryId: 'essen', note: 'Bizim Döner' }),
+    entry({ type: 'expense', amountCent: 740, date: '2026-11-03', categoryId: 'essen', note: 'bizim döner' }),
+    entry({ type: 'expense', amountCent: 800, date: '2026-11-04', categoryId: 'essen', note: 'Bizim Döner' }),
+    entry({ type: 'expense', amountCent: 2400, date: '2026-11-05', categoryId: 'fitness', note: 'FitX' }),
+    entry({ type: 'expense', amountCent: 1590, date: '2026-11-06', categoryId: 'essen', note: '' }),
+    entry({ type: 'income', amountCent: 5000, date: '2026-11-07', categoryId: 'geschenk', note: 'Bizim Döner' }),
+  ]
+
+  it('gleiche Wörter in anderer Reihenfolge und Schreibung sind dieselbe Notiz', () => {
+    const g = noteGroups({ entries, range: ALLE, flowKind: 'expense', accById, countBoundary: false })
+    expect(g).toHaveLength(2)
+    expect(g[0]).toMatchObject({ label: 'Bizim Döner', count: 4, value: 3140, bucket: 'essen' })
+    expect(g[1]).toMatchObject({ label: 'FitX', count: 1, value: 2400 })
+    expect(noteKey('Döner  Bizim')).toBe(noteKey('bizim DÖNER'))
+  })
+
+  it('nur eine Kategorie, Einnahmen getrennt', () => {
+    expect(noteGroups({ entries, range: ALLE, flowKind: 'expense', accById, countBoundary: false, bucket: 'fitness' }))
+      .toHaveLength(1)
+    expect(noteGroups({ entries, range: ALLE, flowKind: 'income', accById, countBoundary: false })[0].value).toBe(5000)
   })
 })
